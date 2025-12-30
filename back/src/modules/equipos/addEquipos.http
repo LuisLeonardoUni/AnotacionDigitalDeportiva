@@ -1,0 +1,10 @@
+# addEquipos.http
+# Crear un nuevo equipo
+POST http://localhost:3000/api/equipos
+Content-Type: application/json
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+{
+    "nombre": "Los Lobos de Amarillos",
+    "torneo_id": "3bf08e75-596a-417e-b029-2793d783af04" 
+}

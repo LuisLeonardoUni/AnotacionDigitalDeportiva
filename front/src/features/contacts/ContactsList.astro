@@ -1,0 +1,845 @@
+---
+const pageTitle = 'ANOTACION DIGITAL';
+---
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{pageTitle}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        .active {
+            box-shadow: 0 0 0 3px #1f2937, 0 0 0 6px #f59e0b;
+        }
+        
+        #fieldGrid {
+            display: grid;
+            grid-template-rows: repeat(17, 1fr);
+            grid-template-columns: repeat(22, 1fr);
+            aspect-ratio: 22/17;
+            max-width: 100%;
+            /* Ajusta la URL de la imagen si es necesario */
+            background-image: url('img/baseball-diamond.png'); 
+            background-size: cover;
+            position: relative;
+        }
+
+        .grid-cell {
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .grid-cell:hover {
+            opacity: 0.3;
+            background-color: #f59e0b;
+        }
+
+        .hit-marker {
+            background-color: #ef4444;
+            opacity: 0.8;
+            border: 2px solid #b91c1c;
+        }
+
+        .play-button, .batazo-type-button {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .play-button:hover, .batazo-type-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .edit-input {
+            width: 100%;
+            padding: 0;
+            margin: 0;
+            border: none;
+            text-align: center;
+            font-size: inherit;
+            background-color: transparent;
+            outline: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 min-h-screen">
+    <div class="container mx-auto max-w-7xl bg-white rounded-2xl shadow-xl p-6 md:p-10 space-y-8">
+        <header class="text-center space-y-4">
+            <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900">{pageTitle}</h1>
+            <p id="userIdDisplay" class="text-sm text-gray-500 font-mono"></p>
+        </header>
+        <div class="bg-gray-100 flex justify-center items-center p-4 scorecard-container bg-white rounded-lg shadow-lg w-full">
+            <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">Marcador de Béisbol</h1>
+            <div id="scorecard" class="overflow-x-auto w-full">
+            </div>
+        </div>
+
+        <div class="bg-gray-50 p-6 rounded-xl shadow-inner grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            <div class="flex flex-col items-center">
+                <span class="text-xl font-bold text-gray-700">Inning</span>
+                <div class="flex items-center text-4xl font-bold text-gray-800 space-x-2">
+                    <span id="inningDirectionDisplay">▲</span>
+                    <span id="inningNumberDisplay">1</span>
+                </div>
+                <button id="nextInningBtn" class="bg-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-800">+</button>
+            </div>
+            
+            <div class="flex flex-col items-center">
+                <span class="text-xl font-bold text-gray-700">Jugador Actual</span>
+                <span id="currentPlayerDisplay" class="text-2xl font-semibold text-gray-900">Selecciona un Jugador</span>
+            </div>
+
+            <div class="flex justify-center space-x-4">
+                <div class="flex flex-col items-center">
+                    <span class="text-sm font-medium text-gray-600">Bolas</span>
+                    <div id="ballsDisplay" class="text-4xl font-bold text-gray-800">0</div>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-sm font-medium text-gray-600">Strikes</span>
+                    <div id="strikesDisplay" class="text-4xl font-bold text-gray-800">0</div>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-sm font-medium text-gray-600">Outs</span>
+                    <div id="outsDisplay" class="text-4xl font-bold text-gray-800">0</div>
+                </div>
+            </div>
+        </div>
+        
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <section class="bg-gray-50 p-6 rounded-xl shadow space-y-4">
+                <h2 class="text-2xl font-bold text-gray-800">Jugadores y Acciones</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div id="team1Buttons" class="space-y-2">
+                        <h3 id="team1Header" class="text-xl font-semibold text-blue-700">Equipo Local (Cargando...)</h3>
+                        </div>
+                    <div id="team2Buttons" class="space-y-2">
+                        <h3 id="team2Header" class="text-xl font-semibold text-green-700">Equipo Visitante (Cargando...)</h3>
+                        </div>
+                </div>
+                <div class="mt-4 flex flex-wrap justify-center gap-4">
+                    <button id="ballBtn" class="bg-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-800">Bola</button>
+                    <button id="strikeBtn" class="bg-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-800">Strike</button>
+                    <button id="foulBtn" class="bg-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-800">Foul</button>
+                    <button id="outBtn" class="bg-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-800">Out</button>
+                </div>
+                
+                <hr class="my-6">
+                
+                <h2 class="text-2xl font-bold text-gray-800">Tipo de BATAZO</h2>
+                <div class="flex justify-center flex-wrap gap-4">
+                    <button id="rolinBtn" class="batazo-type-button bg-blue-500 text-white font-bold py-2 px-4 rounded-full shadow-md hover:bg-blue-600" data-play-type="rolin">Rolín</button>
+                    <button id="lineaBtn" class="batazo-type-button bg-blue-500 text-white font-bold py-2 px-4 rounded-full shadow-md hover:bg-blue-600" data-play-type="linea">Línea</button>
+                    <button id="flyBtn" class="batazo-type-button bg-blue-500 text-white font-bold py-2 px-4 rounded-full shadow-md hover:bg-blue-600" data-play-type="fly">Fly</button>
+                </div>
+                
+                <div id="rolinOptions" class="hidden mt-4 flex flex-wrap justify-center gap-4">
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="hit">Hit</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="dobe">Doble</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="triple">Triple</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="hr">HR</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="JugadaSeleccion">Jugada de Selección</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="infield_hit">Infield Hit</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="error">Error</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="otro">Otro</button>
+                </div>
+                <div id="lineaOptions" class="hidden mt-4 flex flex-wrap justify-center gap-4">
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="hit">Hit</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="dobe">Doble</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="triple">Triple</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="hr">HR</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="JugadaSeleccion">Jugada de Selección</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="infield_hit">Infield Hit</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="error">Error</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="otro">Otro</button>
+                </div>
+                <div id="flyOptions" class="hidden mt-4 flex flex-wrap justify-center gap-4">
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="hit">Hit</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="dobe">Doble</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="triple">Triple</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="hr">HR</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="JugadaSeleccion">Jugada de Selección</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="infield_hit">Infield Hit</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="error">Error</button>
+                    <button class="play-button bg-yellow-400 text-gray-800 font-bold py-2 px-4 rounded-full hover:bg-yellow-500" data-play="otro">Otro</button>
+                </div>
+                
+                <div class="mt-6 text-center">
+                    <button id="saveActionButton" class="bg-red-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-red-700 transition-transform duration-200 transform hover:scale-105">
+                        Guardar Batazo
+                    </button>
+                </div>
+            </section>
+            
+            <section class="bg-gray-50 p-6 rounded-xl shadow space-y-4">
+                <h2 class="text-2xl font-bold text-gray-800 text-center">Campo de Juego</h2>
+                <div id="fieldGrid" class="relative rounded-lg overflow-hidden border-4 border-gray-300 shadow-lg"></div>
+                <div class ="flex justify-center items-center space-x-4 mt-4">
+                    <button id="atrasBtn" class="bg-gray-400 text-white font-bold py-2 px-4 rounded-full shadow-md hover:bg-gray-500" style="display: none;">Atrás</button>
+                    <button id="acceptHitBtn" class="bg-green-500 text-white font-bold py-2 px-4 rounded-full shadow-md hover:bg-green-600" style="display: none;">Aceptar</button>
+                    <button id="clearHitsBtn" class="bg-red-500 text-white font-bold py-2 px-4 rounded-full shadow-md hover:bg-red-600">Limpiar Marcador</button>
+                </div>
+                <p id="hitInfo" class="text-center text-gray-600 italic">Selecciona la ubicación del batazo.</p>
+
+                <h2 class="text-2xl font-bold text-gray-800 mt-8 text-center">Estadísticas</h2>
+                <div id="statsContainer" class="mt-4">
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module">
+        // Función para generar un botón de jugador
+        const createPlayerButton = (playerName, teamColorClass, teamId) => {
+            const button = document.createElement('button');
+            button.className = `player-button text-white w-full py-2 rounded-lg shadow-md transition-colors ${teamColorClass} hover:opacity-90`;
+            button.setAttribute('data-player', playerName);
+            button.setAttribute('data-team', teamId); // Añadir ID del equipo
+            button.textContent = playerName;
+            return button;
+        };
+
+        // Función principal para cargar y renderizar los datos
+        const loadGameData = () => {
+            const team1ButtonsContainer = document.getElementById('team1Buttons');
+            const team2ButtonsContainer = document.getElementById('team2Buttons');
+            const team1Header = document.getElementById('team1Header');
+            const team2Header = document.getElementById('team2Header');
+
+            const localNombre = localStorage.getItem('equipoLocalNombre') || 'Equipo 1';
+            const visitanteNombre = localStorage.getItem('equipoVisitanteNombre') || 'Equipo 2';
+            
+            let localPlayers = [];
+            let visitantePlayers = [];
+
+            try {
+                const localPlayersJson = localStorage.getItem('gamePlayersTeam1');
+                const visitantePlayersJson = localStorage.getItem('gamePlayersTeam2');
+
+                if (localPlayersJson) {
+                    localPlayers = JSON.parse(localPlayersJson);
+                }
+                if (visitantePlayersJson) {
+                    visitantePlayers = JSON.parse(visitantePlayersJson);
+                }
+
+            } catch (e) {
+                console.error("Error al parsear jugadores de localStorage:", e);
+            }
+
+            // 3. ACTUALIZAR ENCABEZADOS DE EQUIPOS
+            if (team1Header) {
+                team1Header.textContent = localNombre;
+            }
+            if (team2Header) {
+                team2Header.textContent = visitanteNombre;
+            }
+
+            // 4. GENERAR BOTONES DEL EQUIPO LOCAL (Team 1 - Blue)
+            if (team1ButtonsContainer) {
+                localPlayers.forEach(playerName => {
+                    const button = createPlayerButton(playerName, 'bg-blue-600 hover:bg-blue-700', 'Equipo 1');
+                    team1ButtonsContainer.appendChild(button);
+                });
+            }
+
+            // 5. GENERAR BOTONES DEL EQUIPO VISITANTE (Team 2 - Green)
+            if (team2ButtonsContainer) {
+                visitantePlayers.forEach(playerName => {
+                    const button = createPlayerButton(playerName, 'bg-green-600 hover:bg-green-700', 'Equipo 2');
+                    team2ButtonsContainer.appendChild(button);
+                });
+            }
+            
+            // 6. Iniciar la lógica de juego
+            // Llamamos a la función de inicialización principal (definida en el script inline)
+            if (window.initApp) {
+                window.initApp(); 
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', loadGameData);
+    </script>
+
+
+    <script is:inline>
+        // --- Referencias y Estado ---
+        const userIdDisplay = document.getElementById('userIdDisplay');
+        const currentPlayerDisplay = document.getElementById('currentPlayerDisplay');
+        const statsContainer = document.getElementById('statsContainer');
+        const ballsDisplay = document.getElementById('ballsDisplay');
+        const strikesDisplay = document.getElementById('strikesDisplay');
+        const outsDisplay = document.getElementById('outsDisplay');
+        const ballBtn = document.getElementById('ballBtn');
+        const strikeBtn = document.getElementById('strikeBtn');
+        const outBtn = document.getElementById('outBtn');
+        const foulBtn = document.getElementById('foulBtn');
+        const nextInningBtn = document.getElementById('nextInningBtn');
+        const inningNumberDisplay = document.getElementById('inningNumberDisplay');
+        const inningDirectionDisplay = document.getElementById('inningDirectionDisplay');
+        const batazoTypeButtons = document.querySelectorAll('.batazo-type-button');
+        const rolinOptions = document.getElementById('rolinOptions');
+        const lineaOptions = document.getElementById('lineaOptions');
+        const flyOptions = document.getElementById('flyOptions');
+        const allBatazoOptionsContainers = [rolinOptions, lineaOptions, flyOptions];
+        const fieldGrid = document.getElementById('fieldGrid');
+        const clearHitsBtn = document.getElementById('clearHitsBtn');
+        const acceptHitBtn = document.getElementById('acceptHitBtn');
+        const atrasBtn = document.getElementById('atrasBtn');
+        const hitInfoDisplay = document.getElementById('hitInfo');
+        const scorecardElement = document.getElementById('scorecard');
+
+        let playButtons = []; // Se llenará en initApp
+        let allPlayerButtons = []; // Se llenará en initApp
+
+        let hitType = null; 
+        let currentPlayer = null;
+        let currentPlayerTeam = null; // Nuevo: guarda el nombre del equipo
+        let currentPlay = null;
+        let inningNumber = 1;
+        let inningDirection = "Arriba";
+        let balls = 0;
+        let strikes = 0;
+        let outs = 0;
+        let userId = localStorage.getItem('userId') || crypto.randomUUID();
+        localStorage.setItem('userId', userId);
+
+        const gridSize = { rows: 17, cols: 22 };
+        let lastHit = null;
+        const hitLocations = [];
+        const numInnings = 9;
+
+        // Estado inicial del marcador (se actualizará con localStorage si fuera persistente)
+        let teams = [
+            { name: localStorage.getItem('equipoLocalNombre') || 'Equipo 1', scores: [0, 0, 0, 0, 0, 0, 0, 0, 0], C: 0, H: 0, E: 0 },
+            { name: localStorage.getItem('equipoVisitanteNombre') || 'Equipo 2', scores: [0, 0, 0, 0, 0, 0, 0, 0, 0], C: 0, H: 0, E: 0 }
+        ];
+
+        // --- Funciones principales ---
+
+        function initApp() {
+            userIdDisplay.textContent = `ID de Usuario: ${userId.substring(0, 8)}...`;
+            updateInningDisplay();
+            createFieldGrid();
+            addInitialEventListeners();
+            
+            // Estos botones son dinámicos, debemos esperar a que se generen
+            allPlayerButtons = document.querySelectorAll('.player-button');
+            allPlayerButtons.forEach(button => button.addEventListener('click', handlePlayerSelection));
+
+            // Estos botones se ocultan/muestran, su listener se añade al DOM
+            playButtons = document.querySelectorAll('.play-button');
+            playButtons.forEach(button => button.addEventListener('click', handlePlaySelection));
+
+            renderScorecard(); // Renderizar el marcador con los nombres cargados
+            fetchStats(); // Cargar estadísticas iniciales
+        }
+
+        // --- Manejo de Eventos ---
+
+        function addInitialEventListeners() {
+            ballBtn.addEventListener('click', () => handlePitchAction('ball'));
+            strikeBtn.addEventListener('click', () => handlePitchAction('strike'));
+            foulBtn.addEventListener('click', () => handlePitchAction('foul'));
+            outBtn.addEventListener('click', () => handlePitchAction('out'));
+            nextInningBtn.addEventListener('click', nextInning);
+            
+            batazoTypeButtons.forEach(button => {
+                button.addEventListener('click', handleBatazoTypeSelection);
+            });
+            
+            saveActionButton.addEventListener('click', handlePlaySave);
+            clearHitsBtn.addEventListener('click', () => { resetHitState(); hitLocations.length = 0; });
+            acceptHitBtn.addEventListener('click', acceptHit);
+            atrasBtn.addEventListener('click', resetHitState);
+        }
+
+        // --- Lógica del Campo de Juego ---
+        
+        const createFieldGrid = () => {
+            fieldGrid.style.display = 'grid';
+            fieldGrid.style.gridTemplateColumns = `repeat(${gridSize.cols}, 1fr)`;
+            fieldGrid.style.gridTemplateRows = `repeat(${gridSize.rows}, 1fr)`;
+            
+            for (let row = 0; row < gridSize.rows; row++) {
+                for (let col = 0; col < gridSize.cols; col++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('grid-cell');
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    fieldGrid.appendChild(cell);
+
+                    cell.addEventListener('click', (event) => {
+                        const clickedRow = parseInt(event.target.dataset.row);
+                        const clickedCol = parseInt(event.target.dataset.col);
+                        
+                        clearHitMarkers(); 
+                        event.target.classList.add('hit-marker');
+                        
+                        lastHit = { row: clickedRow, col: clickedCol };
+                        hitInfoDisplay.textContent = `Batazo en: Fila ${clickedRow}, Columna ${clickedCol}`;
+                        acceptHitBtn.style.display = 'inline-block';
+                        atrasBtn.style.display = 'inline-block';
+                    });
+                }
+            }
+        };
+
+        const clearHitMarkers = () => {
+            document.querySelectorAll('.grid-cell.hit-marker').forEach(markedCell => {
+                markedCell.classList.remove('hit-marker');
+            });
+        };
+        
+        const resetHitState = () => {
+            clearHitMarkers();
+            lastHit = null;
+            acceptHitBtn.style.display = 'none';
+            atrasBtn.style.display = 'none';
+            hitInfoDisplay.textContent = 'Selecciona la ubicación del batazo.';
+        };
+
+        const acceptHit = () => {
+            if (lastHit) {
+                hitLocations.push(lastHit);
+                // Si la jugada es HR, no es necesario aceptar, se guarda directo.
+                // Si es otro tipo de hit, se marca el punto y se espera el 'Guardar Batazo'
+                console.log(`Batazo aceptado temporalmente: [${lastHit.row}, ${lastHit.col}]`);
+                resetHitState();
+            } else {
+                hitInfoDisplay.textContent = 'No se ha seleccionado ningún batazo.';
+            }
+        };
+
+        // --- Lógica de Jugadores y Contadores ---
+
+        function handlePlayerSelection(event) {
+            const button = event.target.closest('.player-button');
+            if (!button) return;
+
+            const selectedPlayer = button.dataset.player;
+            const selectedTeam = button.dataset.team;
+            
+            // Remover 'active' de todos y resetear colores
+            allPlayerButtons.forEach(btn => {
+                btn.classList.remove('active');
+                btn.classList.remove('bg-blue-900', 'bg-green-900');
+            });
+
+            // Añadir 'active' al botón clickeado
+            button.classList.add('active');
+            button.classList.add(selectedTeam === 'Equipo 1' ? 'bg-blue-900' : 'bg-green-900');
+
+            // Actualizar el estado y la UI
+            currentPlayer = selectedPlayer;
+            currentPlayerTeam = selectedTeam;
+            currentPlayerDisplay.textContent = `${currentPlayer} (${selectedTeam})`;
+
+            // Resetear el conteo (Bola/Strike)
+            balls = 0;
+            strikes = 0;
+            updateScoreboard();
+        }
+        
+        function handlePitchAction(action) {
+            if (!currentPlayer) {
+                alert('Por favor, selecciona primero un jugador.');
+                return;
+            }
+
+            switch (action) {
+                case 'ball':
+                    balls++;
+                    if (balls >= 4) {
+                        alert(`${currentPlayer} ha recibido Base por Bolas (BB)`);
+                        saveAutomaticPlay('walk', currentPlayer); // Llama al guardado automático
+                    }
+                    break;
+                case 'strike':
+                    strikes++;
+                    if (strikes >= 3) {
+                        alert(`${currentPlayer} es Out por Strikeout (K)`);
+                        outs++;
+                        saveAutomaticPlay('strikeout', currentPlayer); // Llama al guardado automático
+                    }
+                    break;
+                case 'foul':
+                    if (strikes < 2) {
+                        strikes++;
+                    }
+                    break;
+                case 'out':
+                    balls = 0; strikes = 0; outs++; 
+                    saveAutomaticPlay('out', currentPlayer); // Out forzado (ej. pickoff, tag out)
+                    break;
+            }
+            updateScoreboard();
+        }
+
+        function handleBatazoTypeSelection(event) {
+            const button = event.target.closest('.batazo-type-button');
+            if (!button) return;
+
+            // Limpiar estilos y ocultar todos
+            batazoTypeButtons.forEach(btn => btn.classList.remove('active'));
+            allBatazoOptionsContainers.forEach(container => container.classList.add('hidden'));
+
+            // Activar el botón clickeado
+            button.classList.add('active');
+            hitType = button.dataset.playType;
+
+            // Mostrar las opciones de jugada correspondientes
+            document.getElementById(`${hitType}Options`).classList.remove('hidden');
+
+            // Limpiar selección de jugada anterior
+            currentPlay = null;
+            playButtons.forEach(btn => btn.classList.remove('active', 'ring-4', 'ring-yellow-400'));
+        }
+
+        function handlePlaySelection(event) {
+            const button = event.target.closest('.play-button');
+            if (!button) return;
+
+            // Limpiar el estado 'active' de todos los botones de jugada
+            playButtons.forEach(btn => btn.classList.remove('active', 'ring-4', 'ring-yellow-400'));
+
+            // Activar el botón clickeado
+            button.classList.add('active', 'ring-4', 'ring-yellow-400');
+            currentPlay = button.dataset.play;
+            
+            // Resetear B/S a 0/0 si es un batazo, ya que el turno terminó
+            balls = 0;
+            strikes = 0;
+            updateScoreboard(); 
+        }
+
+        // --- Lógica del Marcador ---
+
+        function renderScorecard() {
+            scorecardElement.innerHTML = `
+                <table class="min-w-full divide-y divide-gray-200 border border-gray-300">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300"></th>
+                            ${Array.from({ length: numInnings }, (_, i) => `
+                                <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">${i + 1}</th>
+                            `).join('')}
+                            <th class="px-3 py-2 text-center text-xs font-bold text-gray-700 uppercase tracking-wider bg-gray-200 border-l border-gray-300">C</th>
+                            <th class="px-3 py-2 text-center text-xs font-bold text-gray-700 uppercase tracking-wider bg-gray-200">H</th>
+                            <th class="px-3 py-2 text-center text-xs font-bold text-gray-700 uppercase tracking-wider bg-gray-200">E</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        ${teams.map(team => `
+                            <tr>
+                                <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900 border-r border-gray-300">
+                                    ${team.name}
+                                </td>
+                                ${Array.from({ length: numInnings }, (_, i) => `
+                                    <td data-team="${team.name}" data-inning="${i + 1}" class="px-3 py-2 whitespace-nowrap text-sm text-gray-700 text-center editable cursor-pointer hover:bg-gray-50 border-r border-gray-300">
+                                        ${team.scores[i]}
+                                    </td>
+                                `).join('')}
+                                <td class="px-3 py-2 whitespace-nowrap text-sm font-bold text-gray-900 text-center bg-gray-100 border-l border-gray-300">${team.C}</td>
+                                <td class="px-3 py-2 whitespace-nowrap text-sm font-bold text-gray-900 text-center bg-gray-100">${team.H}</td>
+                                <td class="px-3 py-2 whitespace-nowrap text-sm font-bold text-gray-900 text-center bg-gray-100">${team.E}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            addCellEditListeners();
+        }
+
+        function updateTeamStats(teamName, runs = 0, hits = 0, errors = 0) {
+            const team = teams.find(t => t.name === teamName);
+            if (team) {
+                const inningIndex = inningNumber - 1;
+                const currentRuns = parseInt(team.scores[inningIndex]) || 0;
+                
+                // Actualizar carreras por inning
+                team.scores[inningIndex] = currentRuns + runs;
+                
+                // Actualizar totales C, H, E
+                team.C += runs;
+                team.H += hits;
+                team.E += errors;
+            }
+            renderScorecard();
+        }
+
+        function addCellEditListeners() {
+            document.querySelectorAll('.editable').forEach(cell => {
+                // Eliminar listener previo para evitar duplicados
+                cell.removeEventListener('click', handleCellClick);
+                cell.addEventListener('click', handleCellClick);
+            });
+        }
+
+        function handleCellClick(event) {
+            const cell = event.target;
+            const teamName = cell.dataset.team;
+            const inningIndex = parseInt(cell.dataset.inning) - 1;
+
+            if (cell.querySelector('input')) {
+                return;
+            }
+
+            const currentValue = cell.textContent.trim();
+            cell.innerHTML = `<input type="number" value="${currentValue}" class="edit-input">`;
+            const input = cell.querySelector('.edit-input');
+            input.focus();
+
+            input.addEventListener('blur', () => {
+                const newValue = parseInt(input.value) || 0;
+                cell.textContent = newValue;
+
+                const team = teams.find(t => t.name === teamName);
+                if (team) {
+                    // Calcular la diferencia para actualizar el total C
+                    const oldInningScore = parseInt(team.scores[inningIndex]) || 0;
+                    const scoreDifference = newValue - oldInningScore;
+
+                    team.scores[inningIndex] = newValue;
+                    team.C += scoreDifference;
+                }
+                renderScorecard();
+            });
+
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    input.blur();
+                }
+            });
+        }
+
+        // --- Manejo de Inning y BSO ---
+        
+        function updateScoreboard() {
+            ballsDisplay.textContent = balls;
+            strikesDisplay.textContent = strikes;
+            outsDisplay.textContent = outs;
+            if (outs >= 3) {
+                nextInning();
+            }
+        }
+
+        function nextInning() {
+            balls = 0;
+            strikes = 0;
+            outs = 0;
+            inningDirection = (inningDirection === "Arriba") ? "Abajo" : "Arriba";
+            if (inningDirection === "Arriba") {
+                inningNumber++;
+                // Reiniciar el marcador para nuevos innings no jugados
+                if (inningNumber <= numInnings) {
+                    teams.forEach(team => {
+                        if (team.scores[inningNumber - 1] === '') {
+                             team.scores[inningNumber - 1] = 0;
+                        }
+                    });
+                } else {
+                    alert('Fin del Juego (implementar lógica de cierre)');
+                }
+            }
+            updateInningDisplay();
+            updateScoreboard();
+            renderScorecard(); // Actualizar el marcador después del cambio de inning
+        }
+
+        function updateInningDisplay() {
+            inningNumberDisplay.textContent = inningNumber;
+            inningDirectionDisplay.textContent = inningDirection === "Arriba" ? "▲" : "▼";
+        }
+
+        function resetAllState() {
+            currentPlayer = null;
+            currentPlayerTeam = null;
+            currentPlay = null;
+            hitType = null; 
+            currentPlayerDisplay.textContent = "Selecciona un Jugador";
+            allPlayerButtons.forEach(btn => btn.classList.remove('active', 'bg-blue-900', 'bg-green-900'));
+            playButtons.forEach(btn => btn.classList.remove('active', 'ring-4', 'ring-yellow-400'));
+            batazoTypeButtons.forEach(btn => btn.classList.remove('active'));
+            allBatazoOptionsContainers.forEach(container => container.classList.add('hidden'));
+            resetHitState();
+        }
+
+        // --- Backend y Estadísticas ---
+
+        async function saveAutomaticPlay(play, player) {
+            if (!player) return;
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/plays', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId: userId,
+                        playerName: player,
+                        inning: inningNumber,
+                        inningDirection: inningDirection,
+                        playType: play, // 'walk', 'strikeout', 'out'
+                        hitLocation: null, 
+                        hitType: null 
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `Error del servidor: ${response.statusText}`);
+                }
+                
+                // Si fue un out, ya se manejó en handlePitchAction, solo queda resetear el turno
+                resetAllState();
+                await fetchStats();
+                
+            } catch (error) {
+                console.error("Error al guardar la jugada automática:", error);
+                alert(`Error al guardar la jugada automática: ${error.message}`);
+            }
+        }
+
+        async function handlePlaySave() {
+            if (!currentPlayer || !currentPlayerTeam) {
+                alert("Por favor, selecciona un Jugador.");
+                return;
+            }
+            if (!currentPlay || !hitType) {
+                alert("Por favor, selecciona el Tipo de Batazo y el Resultado (Jugada).");
+                return;
+            }
+            if (['hit', 'dobe', 'triple', 'hr', 'JugadaSeleccion', 'infield_hit', 'error', 'otro'].includes(currentPlay) && !lastHit) {
+                 if (currentPlay !== 'hr') { // HR a menudo no se mapea en el campo
+                     alert('AVISO: Para un batazo, por favor selecciona la ubicación en el campo o acepta la ubicación actual.');
+                 }
+            }
+
+            try {
+                const response = await fetch('http://localhost:3000/api/plays', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId: userId,
+                        playerName: currentPlayer,
+                        inning: inningNumber,
+                        inningDirection: inningDirection,
+                        playType: currentPlay, 
+                        hitType: hitType,
+                        hitLocation: lastHit ? `${lastHit.row},${lastHit.col}` : null,
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `Error del servidor: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                console.log('Batazo guardado:', result.message);
+                
+                // 1. ACTUALIZAR EL MARCADOR (Ajustar esta lógica a lo que realmente devuelve tu backend)
+                // Asumimos que el backend devuelve { runs: X, hits: Y, errors: Z }
+                const runsScored = result.runs || 0;
+                const hitsGiven = result.hits || (['hit', 'dobe', 'triple', 'hr', 'infield_hit'].includes(currentPlay) ? 1 : 0);
+                const errorsMade = result.errors || (currentPlay === 'error' ? 1 : 0);
+
+                updateTeamStats(currentPlayerTeam, runsScored, hitsGiven, errorsMade);
+                
+                // 2. Gestionar outs después de la jugada
+                // El backend debería determinar el número de outs en jugadas complejas (JS/GS)
+                const outsMade = result.outs || (currentPlay.includes('out') || currentPlay === 'JugadaSeleccion' ? 1 : 0);
+                outs += outsMade;
+                
+                // Resetear estado del turno
+                balls = 0; strikes = 0;
+                updateScoreboard();
+                
+                resetAllState();
+                await fetchStats();
+
+            } catch (error) {
+                console.error("Error al guardar la jugada:", error);
+                alert(`Error al guardar la jugada: ${error.message}.`);
+            }
+        }
+
+        // Funciones de Estadísticas (SIN CAMBIOS)
+        async function fetchStats() {
+            try {
+                const response = await fetch('http://localhost:3000/api/plays/stats');
+                if (!response.ok) {
+                    throw new Error(`Error del servidor: ${response.statusText}`);
+                }
+                const stats = await response.json();
+                renderStats(stats);
+            } catch (error) {
+                statsContainer.innerHTML = `<p class="text-center text-red-500">Error: ${error.message}. Verifica que el backend esté funcionando.</p>`;
+            }
+        }
+
+        function renderStats(stats) {
+            statsContainer.innerHTML = '';
+            const playersArray = Object.keys(stats).map(playerName => ({
+                name: playerName,
+                ...stats[playerName]
+            }));
+
+            if (playersArray.length === 0) {
+                statsContainer.innerHTML = '<p class="text-center text-gray-500">Aún no hay estadísticas registradas.</p>';
+                return;
+            }
+
+
+
+            const sortedPlayers = playersArray.reverse();
+            const table = document.createElement('table');
+            table.className = 'min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden';
+            table.innerHTML = `
+                <thead class="bg-orange-200">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-black-900 uppercase tracking-wider">Jugador</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">VB</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">H</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">HR</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">K</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bb</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rolín</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Línea</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fly</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    ${sortedPlayers.map(player => `
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${player.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${player.total_plays || 0}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${player.hit || 0}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${player.hr || 0}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${player.strikeout || 0}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${player.walk || 0}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${player.rolin || 0}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${player.linea || 0}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${player.fly || 0}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            `;
+            statsContainer.appendChild(table);
+        }
+
+        // Hacer initApp global para que el script type="module" pueda llamarla
+        window.initApp = initApp;
+
+        // Iniciar la aplicación al cargar la página (se ejecuta después del script module)
+        window.onload = () => {
+             // Ya se llama a initApp en el script type="module" después de cargar los jugadores
+        };
+    </script>
+</body>
+</html>

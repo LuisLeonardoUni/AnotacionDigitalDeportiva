@@ -1,0 +1,176 @@
+---
+import Layout from '../../layouts/Layout.astro'; 
+
+// Definimos las URLs
+const API_BASE_URL = 'http://localhost:3000/api'; 
+const TORNEOS_URL = `${API_BASE_URL}/torneos`; // URL para crear torneos
+
+// Las categorías deben coincidir con tu validación Zod
+const CATEGORIAS = ['bola lenta', 'modificado', 'fueteado']; 
+
+// Definimos las rutas de navegación para el frontend (SOLO CREACIÓN)
+const NAV_LINKS = [
+    // Se eliminan 'Inicio' y 'Listado de Torneos'
+    { title: 'Crear Torneo', href: '/torneos/crear', current: true }, // Marcamos esta como activa
+    { title: 'Crear Equipo', href: '/equipos/crear', current: false },
+    { title: 'Crear Jugador', href: '/jugadores/crear', current: false },
+];
+---
+
+<Layout title="Crear Nuevo Torneo">
+
+    <header class="bg-white shadow-md">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 text-xl font-extrabold text-indigo-600">
+                        ESDEPORTES
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    {NAV_LINKS.map((link) => (
+                        <a
+                            href={link.href}
+                            class={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-150 ${
+                                link.current 
+                                    ? 'bg-indigo-600 text-white shadow-lg' 
+                                    : 'text-gray-700 hover:bg-gray-100'
+                            }`}
+                            aria-current={link.current ? 'page' : undefined}
+                        >
+                            {link.title}
+                        </a>
+                    ))}
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="min-h-screen bg-gray-50 flex flex-col items-center pt-10">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Crear Nuevo Torneo 🏆</h1>
+            
+            <form id="torneoForm" class="space-y-4">
+                
+                {/* Campo 1: Nombre del Torneo */}
+                <div>
+                    <label for="nombre" class="block text-sm font-medium text-gray-700">Nombre del Torneo</label>
+                    <input
+                        type="text"
+                        id="nombre"
+                        name="nombre"
+                        required
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                        placeholder="Ej: Liga Apertura 2025"
+                    />
+                </div>
+
+                {/* Campo 2: Categoría */}
+                <div>
+                    <label for="categoria" class="block text-sm font-medium text-gray-700">Categoría</label>
+                    <select
+                        id="categoria"
+                        name="categoria"
+                        required
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                    >
+                        <option value="" disabled selected>Selecciona la categoría</option>
+                        {CATEGORIAS.map(cat => (
+                            <option value={cat}>{cat.charAt(0).toUpperCase() + cat.slice(1)}</option>
+                        ))}
+                    </select>
+                </div>
+                
+                {/* Campo 3: Fecha de Inicio */}
+                <div>
+                    <label for="fechaInicio" class="block text-sm font-medium text-gray-700">Fecha de Inicio</label>
+                    <input
+                        type="date"
+                        id="fechaInicio"
+                        name="fechaInicio"
+                        required
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                    />
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                >
+                    Crear Torneo
+                </button>
+            </form>
+            
+            <p id="message" class="mt-4 text-center font-medium"></p>
+        </div>
+        
+    </div>
+</Layout>
+
+<script type="module"> 
+    // @ts-nocheck
+    
+    const TORNEOS_CREATE_URL = 'http://localhost:3000/api/torneos';
+    
+    const form = document.getElementById('torneoForm');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        message.textContent = 'Enviando...';
+        message.className = 'mt-4 text-center font-medium text-blue-600';
+
+        const formData = new FormData(form);
+        const data = {
+            // Los nombres de las propiedades deben coincidir exactamente con tu esquema de backend (Zod)
+            nombre: formData.get('nombre'), 
+            categoria: formData.get('categoria'), 
+            fecha_inicio: formData.get('fechaInicio'), // Asume que el backend espera 'fecha_inicio'
+        };
+
+        try {
+            const response = await fetch(TORNEOS_CREATE_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include', // Necesario si usas cookies de sesión
+                body: JSON.stringify(data),
+            });
+
+            let result = {};
+            // Intentamos parsear la respuesta como JSON, ya sea éxito (2xx) o error (4xx/5xx)
+            try {
+                // El servidor debería enviar JSON para errores de validación/servidor
+                result = await response.json();
+            } catch (jsonError) {
+                // Falla si el servidor devolvió HTML o texto plano para un error (ej: 500)
+                const responseText = await response.text();
+                console.error('Error al parsear la respuesta del servidor como JSON:', jsonError);
+                console.log('Respuesta recibida (texto):', responseText);
+                result = { error: `El servidor devolvió una respuesta no-JSON (HTTP Status: ${response.status}). Revisa la consola para más detalles.` };
+            }
+
+            if (response.ok) {
+                message.textContent = `✅ Torneo "${data.nombre}" creado con éxito. ID: ${result.id ? result.id.slice(0, 8) + '...' : 'N/A'})`;
+                message.classList.replace('text-blue-600', 'text-green-600');
+                form.reset();
+                
+            } else if (response.status === 401 || response.status === 403) {
+                message.textContent = '❌ Sesión expirada/No Autorizado. Por favor, revise su login.';
+                message.classList.replace('text-blue-600', 'text-red-600');
+            } 
+            else {
+                // Usa el error capturado del JSON o el error de fallback.
+                const errorMsg = result.error || JSON.stringify(result.details) || 'Error desconocido del servidor o validación (revisa la consola).';
+                message.textContent = `❌ Error al crear: ${errorMsg}`;
+                message.classList.replace('text-blue-600', 'text-red-600');
+            }
+        } catch (error) {
+            // Este catch captura errores de red (ej: el backend está apagado, error de CORS)
+            console.error('Error de conexión o fetch fallido:', error);
+            message.textContent = '❌ Error de conexión con el servidor (Asegúrese de que el backend esté corriendo y que CORS esté configurado).';
+            message.classList.replace('text-blue-600', 'text-red-600');
+        }
+    });
+</script>

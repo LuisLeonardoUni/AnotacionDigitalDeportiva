@@ -1,0 +1,200 @@
+---
+// src/pages/jugadores/crear.astro
+import Layout from '../../layouts/Layout.astro'; 
+
+const API_BASE_URL = 'http://localhost:3000/api'; 
+const JUGADORES_URL = `${API_BASE_URL}/jugadores`;
+const EQUIPOS_URL = `${API_BASE_URL}/equipos`; // Nueva URL para la lista de equipos
+---
+
+<Layout title="Crear Nuevo Jugador">
+  <div class="min-h-screen bg-gray-50 flex flex-col items-center pt-10">
+    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
+      <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Registrar Nuevo Jugador</h1>
+      <form id="jugadorForm" class="space-y-4">
+        
+        {/* 🛑 CAMPO REQUERIDO: Selector de Equipo (equipo_id) */}
+        <div>
+          <label for="equipo_id" class="block text-sm font-medium text-gray-700">Seleccionar Equipo</label>
+          <select
+            id="equipo_id"
+            name="equipo_id"
+            required
+            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+          >
+            <option value="" disabled selected>Cargando equipos...</option>
+          </select>
+        </div>
+
+        {/* Campo: nombre_apellido */}
+        <div>
+          <label for="nombre_apellido" class="block text-sm font-medium text-gray-700">Nombre y Apellido</label>
+          <input
+            type="text"
+            id="nombre_apellido"
+            name="nombre_apellido"
+            required
+            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+            placeholder="Ej: Juan Pérez"
+          />
+        </div>
+
+        {/* Campo: cedula */}
+        <div>
+          <label for="cedula" class="block text-sm font-medium text-gray-700">Cédula / Identificación</label>
+          <input
+            type="text"
+            id="cedula"
+            name="cedula"
+            required
+            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+            placeholder="Ej: 12345678"
+          />
+        </div>
+
+        {/* Campo: fecha_nacimiento */}
+        <div>
+          <label for="fecha_nacimiento" class="block text-sm font-medium text-gray-700">Fecha de Nacimiento (YYYY-MM-DD)</label>
+          <input
+            type="date"
+            id="fecha_nacimiento"
+            name="fecha_nacimiento"
+            required
+            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+          />
+        </div>
+
+        {/* Campo: categoria */}
+        <div>
+          <label for="categoria" class="block text-sm font-medium text-gray-700">Categoría</label>
+          <select
+            id="categoria"
+            name="categoria"
+            required
+            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+          >
+            <option value="" disabled selected>Selecciona una categoría</option>
+            <option value="bola lenta">Bola Lenta</option>
+            <option value="modificado">Modificado</option>
+            <option value="fueteado">Fueteado</option>
+          </select>
+        </div>
+        
+        <button
+          type="submit"
+          class="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+        >
+          Registrar Jugador
+        </button>
+      </form>
+      
+      <p id="message" class="mt-4 text-center font-medium"></p>
+    </div>
+  </div>
+</Layout>
+
+<script type="module"> 
+  // @ts-nocheck
+    
+    const JUGADORES_URL = 'http://localhost:3000/api/jugadores';
+    const EQUIPOS_URL = 'http://localhost:3000/api/equipos'; 
+  
+    const form = document.getElementById('jugadorForm');
+    const message = document.getElementById('message');
+    const equipoSelect = document.getElementById('equipo_id'); // Usamos el ID del selector de equipo
+
+    // Función para cargar los equipos en el selector
+    const loadEquipos = async () => {
+        try {
+            const response = await fetch(EQUIPOS_URL, {
+                method: 'GET',
+                credentials: 'include',
+            });
+
+            if (!response.ok) {
+                 throw new Error(`Error al cargar equipos: ${response.statusText}`);
+            }
+
+            const equipos = await response.json();
+
+            // Limpiar y poblar el selector
+            equipoSelect.innerHTML = '';
+            if (equipos.length === 0) {
+                equipoSelect.innerHTML = '<option value="" disabled>No hay equipos creados</option>';
+                equipoSelect.disabled = true;
+            } else {
+                equipoSelect.innerHTML = '<option value="" disabled selected>Selecciona un equipo</option>';
+                equipos.forEach(equipo => {
+                    const option = document.createElement('option');
+                    option.value = equipo.id;
+                    option.textContent = equipo.nombre; // Asumo que el campo de nombre es 'nombre'
+                    equipoSelect.appendChild(option);
+                });
+            }
+
+        } catch (error) {
+            console.error('Error al cargar equipos:', error);
+            equipoSelect.innerHTML = '<option value="" disabled>Error al cargar equipos</option>';
+            equipoSelect.disabled = true;
+        }
+    };
+
+    // Llamar a la función al cargar la página
+    loadEquipos();
+  
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        message.textContent = 'Enviando...';
+        message.className = 'mt-4 text-center font-medium text-blue-600';
+
+        const formData = new FormData(form);
+        
+        // 🛑 CRÍTICO: Recolectar todos los campos que Zod exige
+        const data = {
+            equipo_id: formData.get('equipo_id'), // ¡Este faltaba!
+            nombre_apellido: formData.get('nombre_apellido'),
+            cedula: formData.get('cedula'),
+            fecha_nacimiento: formData.get('fecha_nacimiento'),
+            categoria: formData.get('categoria'),
+        };
+        
+        // Validación básica antes de enviar
+        if (!data.equipo_id || !data.nombre_apellido || !data.cedula || !data.fecha_nacimiento || !data.categoria) {
+            message.textContent = '❌ Todos los campos son obligatorios.';
+            message.classList.replace('text-blue-600', 'text-red-600');
+            return;
+        }
+
+
+        try {
+            const response = await fetch(JUGADORES_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include', 
+                body: JSON.stringify(data),
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                // Asumo que tu backend devuelve la data en result.data
+                message.textContent = `✅ Jugador ${result.data.nombre_apellido} registrado con éxito.`;
+                message.classList.replace('text-blue-600', 'text-green-600');
+                form.reset();
+                loadEquipos(); // Recargar por si el reset borró la selección
+                
+            } else {
+                // Captura el error de Zod o el error de DB
+                const errorMsg = result.error || (result.details && result.details[0]?.message) || 'Error desconocido';
+                message.textContent = `❌ Error al registrar: ${errorMsg}`;
+                message.classList.replace('text-blue-600', 'text-red-600');
+            }
+        } catch (error) {
+            console.error('Error de conexión:', error);
+            message.textContent = '❌ Error de conexión con el servidor (Asegúrese de que el backend esté corriendo y CORS esté configurado).';
+            message.classList.replace('text-blue-600', 'text-red-600');
+        }
+    });
+</script>

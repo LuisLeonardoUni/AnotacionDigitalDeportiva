@@ -1,0 +1,40 @@
+---
+// Lógica simulada en Astro Script para crear el partido
+
+// 1. Obtener Torneos y Equipos (desde tu API / Supabase)
+const torneos = await fetch('/api/torneos').then(res => res.json());
+const equipos = await fetch('/api/equipos').then(res => res.json()); 
+
+// 2. Enviar el formulario para crear el partido
+async function crearPartido(e) {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const torneoId = formData.get('torneo');
+    const equipoLocalId = formData.get('equipoLocal');
+    const equipoVisitanteId = formData.get('equipoVisitante');
+
+    if (equipoLocalId === equipoVisitanteId) {
+        alert('Debes seleccionar dos equipos diferentes.');
+        return;
+    }
+    
+    // 3. Registrar el Partido en Supabase
+    const response = await fetch('/api/partidos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            torneoId,
+            equipoLocalId,
+            equipoVisitanteId,
+            // Otros datos: fecha, hora, etc.
+        })
+    });
+
+    if (response.ok) {
+        const nuevoPartido = await response.json();
+        // 4. Redirigir a la vista de Alineación
+        window.location.href = `/partidos/${nuevoPartido.id}/alineacion`; 
+    } else {
+        alert('Error al crear el partido.');
+    }
+}

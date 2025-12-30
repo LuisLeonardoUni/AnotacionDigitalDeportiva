@@ -1,0 +1,16 @@
+# getTorneos.http
+
+###
+# 1. BUSCAR TODOS LOS TORNEOS
+# (Debe retornar una lista JSON de torneos)
+GET http://localhost:3000/api/torneos
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+###
+# 2. BUSCAR UN TORNEO POR ID
+# (Debe retornar el objeto del torneo o 404 si no existe)
+GET http://localhost:3000/api/torneos/a35b1da4-07a4-426c-bbeb-d8a1df7061e7
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+###
+# REEMPLAZAR el UUID con un ID REAL

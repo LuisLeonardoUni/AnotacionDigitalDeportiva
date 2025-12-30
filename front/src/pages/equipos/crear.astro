@@ -1,0 +1,156 @@
+
+---
+// src/pages/equipos/crear.astro
+import Layout from '../../layouts/Layout.astro'; 
+
+// Definimos las URLs
+const API_BASE_URL = 'http://localhost:3000/api'; 
+// Las variables API_BASE_URL y EQUIPOS_URL no se usan en el script, pero son buenas para mantener la estructura.
+---
+
+<Layout title="Crear Nuevo Equipo">
+  <div class="min-h-screen bg-gray-50 flex flex-col items-center pt-10">
+    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
+      <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Crear Nuevo Equipo</h1>
+      <form id="equipoForm" class="space-y-4">
+        
+        <div>
+          <label for="nombre" class="block text-sm font-medium text-gray-700">Nombre del Equipo</label>
+          <input
+            type="text"
+            id="nombre"
+            name="nombre"
+            required
+            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+            placeholder="Ej: Los Cachorros"
+          />
+        </div>
+
+        {/* Campo para seleccionar el Torneo */}
+        <div>
+          <label for="torneo_id" class="block text-sm font-medium text-gray-700">Seleccionar Torneo</label>
+          <select
+            id="torneo_id" 
+            name="torneo_id" 
+            required
+            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+          >
+                <option value="" disabled selected>Cargando torneos...</option>
+          </select>
+        </div>
+        
+        <button
+          type="submit"
+          class="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+        >
+          Crear Equipo
+        </button>
+      </form>
+      
+      <p id="message" class="mt-4 text-center font-medium"></p>
+    </div>
+  </div>
+</Layout>
+
+<script type="module"> 
+  // @ts-nocheck
+    
+    // Definición de URLs para el script
+    const API_BASE_URL = 'http://localhost:3000/api';
+    const TORNEOS_URL = `${API_BASE_URL}/torneos`;
+    const EQUIPOS_URL = `${API_BASE_URL}/equipos`; 
+  
+    const form = document.getElementById('equipoForm');
+    const message = document.getElementById('message');
+    // Se usa 'torneo_id' como ID del elemento para mayor claridad
+    const torneoSelect = document.getElementById('torneo_id'); 
+
+    // Función para cargar los torneos en el selector
+    const loadTorneos = async () => {
+        try {
+            const response = await fetch(TORNEOS_URL, {
+                method: 'GET',
+                credentials: 'include',
+            });
+
+            if (!response.ok) {
+                 throw new Error(`Error ${response.status}: ${response.statusText}`);
+            }
+
+            const torneos = await response.json();
+
+            // Limpiar y poblar el selector
+            torneoSelect.innerHTML = '';
+            if (torneos.length === 0) {
+                torneoSelect.innerHTML = '<option value="" disabled>No hay torneos creados</option>';
+                torneoSelect.disabled = true;
+            } else {
+                torneoSelect.innerHTML = '<option value="" disabled selected>Selecciona un torneo</option>';
+                torneos.forEach(torneo => {
+                    const option = document.createElement('option');
+                    option.value = torneo.id;
+                    option.textContent = torneo.nombre;
+                    torneoSelect.appendChild(option);
+                });
+            }
+
+        } catch (error) {
+            console.error('Error al cargar torneos:', error);
+            message.textContent = '❌ Error al cargar torneos (Verifique el backend).';
+            message.classList.replace('text-blue-600', 'text-red-600');
+            torneoSelect.innerHTML = '<option value="" disabled>Error al cargar torneos</option>';
+            torneoSelect.disabled = true;
+        }
+    };
+
+    // Llamar a la función al cargar la página
+    loadTorneos();
+  
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        message.textContent = 'Enviando...';
+        message.className = 'mt-4 text-center font-medium text-blue-600';
+
+        const formData = new FormData(form);
+        
+        // 🎯 CORRECCIÓN APLICADA: Se usa 'torneo_id' que coincide con el atributo 'name' del HTML y el Backend
+        const data = {
+            nombre: formData.get('nombre'),
+            torneo_id: formData.get('torneo_id'), 
+        };
+
+        try {
+            const response = await fetch(EQUIPOS_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include', 
+                body: JSON.stringify(data),
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                message.textContent = `✅ Equipo creado con éxito. ID: ${result.data.id.slice(0, 8)}...`;
+                message.classList.replace('text-blue-600', 'text-green-600');
+                form.reset();
+                loadTorneos(); // Volver a cargar el selector
+                
+            } else if (response.status === 401 || response.status === 403) {
+                message.textContent = '❌ Sesión expirada/No Autorizado. Por favor, revise su login.';
+                message.classList.replace('text-blue-600', 'text-red-600');
+            } 
+            else {
+                // Manejo de errores 400 (Zod) o 500 (DB/Foreign Key)
+                const errorMsg = result.error || (result.details && result.details[0]?.message) || 'Error desconocido';
+                message.textContent = `❌ Error al crear: ${errorMsg}`;
+                message.classList.replace('text-blue-600', 'text-red-600');
+            }
+        } catch (error) {
+            console.error('Error de conexión:', error);
+            message.textContent = '❌ Error de conexión con el servidor (Asegúrese de que el backend esté corriendo).';
+            message.classList.replace('text-blue-600', 'text-red-600');
+        }
+    });
+</script>

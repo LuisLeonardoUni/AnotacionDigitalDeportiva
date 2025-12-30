@@ -1,0 +1,220 @@
+---
+// Importa tu layout base
+import Layout from '../../../layouts/Layout.astro';
+// Desactiva el prerenderizado para evitar errores con variables de entorno o fetches dinámicos
+export const prerender = false; 
+
+// --- Configuración de la API y Carga Inicial ---
+
+// Ajusta esta URL a tu endpoint de Jugadores. Usar una variable de entorno es ideal en un proyecto real.
+const JUGADORES_URL = 'http://localhost:3000/api/jugadores'; 
+const jugadorId = Astro.params.id; 
+
+// Estructura de datos del jugador, basada en tu tabla.
+interface Jugador {
+    nombre_apellido: string;
+    cedula: string;
+    fecha_nacimiento: string; 
+    categoria: string;
+}
+
+let jugador: Jugador | null = null; // Inicializamos como null si hay error 404
+let errorFetching: string | null = null;
+let formattedDate: string = ''; // Fecha en formato YYYY-MM-DD para el input
+
+// LÓGICA DE CARGA (GET)
+try {
+    const response = await fetch(`${JUGADORES_URL}/${jugadorId}`, {credentials: 'include'});
+    
+    if (!response.ok) {
+        // Captura 404 (Not Found) o 500
+        throw new Error(`Error ${response.status}: Jugador ${jugadorId} no encontrado.`);
+    }
+    
+    // Asignamos el jugador y manejamos la fecha
+    const data = await response.json();
+    jugador = data as Jugador;
+    
+    if (jugador.fecha_nacimiento) {
+        // Convierte la fecha ISO a YYYY-MM-DD
+        formattedDate = new Date(jugador.fecha_nacimiento).toISOString().split('T')[0];
+    }
+    
+} catch (e) {
+    // Si la API no está corriendo o hay un error de red/parseo.
+    errorFetching = (e as Error).message;
+    console.error(`Error al cargar el jugador:`, e);
+}
+
+
+// FIN DEL BLOQUE DE CÓDIGO DE SERVIDOR
+---
+
+<Layout title={`Editar: ${jugador ? jugador.nombre_apellido : 'Cargando...'}`}>
+    <div class="max-w-lg mx-auto mt-16 p-8 bg-white rounded-xl shadow-2xl border border-gray-100">
+        
+        {/* Manejo de Error de Carga (Si el jugador no existe o hay error de red) */}
+        {(errorFetching || !jugador) && (
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-6 text-center" role="alert">
+                <strong class="font-bold block mb-1">Error al Cargar los Datos:</strong>
+                <span class="block sm:inline">{errorFetching || `El jugador con ID ${jugadorId} no existe.`}</span>
+                <p class="mt-2 text-sm">Verifique la URL y el servidor de la API.</p>
+            </div>
+        )}
+
+        {/* Si no hay error Y el jugador fue cargado, muestra el formulario */}
+        {jugador && !errorFetching && (
+            <>
+                {/* TÍTULO */}
+                <h1 class="text-3xl font-light text-gray-800 mb-8 text-center">
+                    Editando Jugador: 
+                    <span id="jugador-name" class="font-bold text-teal-600 block mt-1">{jugador.nombre_apellido}</span>
+                </h1>
+                
+                {/* Formulario de Edición */}
+                <form id="updateForm" class="space-y-4">
+                    
+                    {/* Campo Nombre y Apellido */}
+                    <div>
+                        <label for="nombre_apellido" class="block text-sm font-medium text-gray-600 mb-1">Nombre y Apellido:</label>
+                        <input
+                            type="text"
+                            id="nombre_apellido"
+                            name="nombre_apellido" 
+                            required
+                            value={jugador.nombre_apellido} 
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 transition duration-150"
+                            placeholder="Ej: Lionel Messi"
+                        />
+                    </div>
+
+                    {/* Campo Cédula */}
+                    <div>
+                        <label for="cedula" class="block text-sm font-medium text-gray-600 mb-1">Cédula/DNI:</label>
+                        <input
+                            type="text"
+                            id="cedula"
+                            name="cedula" 
+                            required
+                            value={jugador.cedula} 
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 transition duration-150"
+                            placeholder="Ej: V-12345678"
+                        />
+                    </div>
+                    
+                    {/* Campo Fecha de Nacimiento */}
+                    <div>
+                        <label for="fecha_nacimiento" class="block text-sm font-medium text-gray-600 mb-1">Fecha de Nacimiento:</label>
+                        <input
+                            type="date"
+                            id="fecha_nacimiento"
+                            name="fecha_nacimiento" 
+                            required
+                            value={formattedDate} 
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 transition duration-150"
+                        />
+                    </div>
+
+                    {/* Campo Categoría */}
+                    <div>
+                        <label for="categoria" class="block text-sm font-medium text-gray-600 mb-1">Categoría:</label>
+                        <input
+                            type="text"
+                            id="categoria"
+                            name="categoria" 
+                            value={jugador.categoria} 
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 transition duration-150"
+                            placeholder="Ej: Senior, Infantil B, etc."
+                        />
+                    </div>
+                    
+                    {/* BOTÓN DE ENVÍO */}
+                    <button 
+                        type="submit" 
+                        class="submit-button w-full py-3 mt-8 bg-teal-600 text-white font-bold rounded-lg hover:bg-teal-700 transition duration-200 ease-in-out shadow-lg disabled:opacity-50"
+                    >
+                        Guardar Cambios del Jugador
+                    </button>
+                    
+                </form>
+                
+                {/* Área de Mensajes (éxito/error) */}
+                <p id="message" class="message-text mt-6 p-3 text-center font-medium rounded-lg"></p>
+            </>
+        )}
+        
+    </div>
+</Layout>
+
+<script>
+    // Este código se ejecuta en el navegador
+    // @ts-nocheck 
+
+    const JUGADORES_URL = 'http://localhost:3000/api/jugadores'; 
+    // Usamos window.location para obtener el ID en el lado del cliente
+    const jugadorId = window.location.pathname.split('/').filter(Boolean).pop(); 
+    
+    // Referencias al DOM
+    const form = document.getElementById('updateForm');
+    const message = document.getElementById('message');
+    const submitButton = form?.querySelector('.submit-button');
+
+
+    if (form && submitButton) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault(); 
+            
+            // 1. Estado de Carga
+            message.textContent = 'Guardando cambios...';
+            message.className = 'message-text mt-6 p-3 text-center font-medium rounded-lg bg-yellow-100 text-yellow-800';
+            submitButton.disabled = true;
+
+            const formData = new FormData(form);
+            
+            // 2. Data a enviar (Asegurando la estructura de la API)
+            const data = {
+                nombre_apellido: formData.get('nombre_apellido'),
+                cedula: formData.get('cedula'),
+                fecha_nacimiento: formData.get('fecha_nacimiento'), 
+                categoria: formData.get('categoria'),
+            };
+
+            try {
+                // 3. Petición PUT
+                const response = await fetch(`${JUGADORES_URL}/${jugadorId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include', 
+                    body: JSON.stringify(data),
+                });
+
+                // 4. Procesamiento de Respuesta
+                // Intentamos leer el JSON, incluso en caso de error
+                const result = await response.json().catch(() => ({ message: 'Respuesta inválida del servidor.' }));
+
+                if (response.ok) {
+                    message.textContent = `✅ Éxito: ${result.message || 'Datos del jugador actualizados.'}`;
+                    message.className = 'message-text mt-6 p-3 text-center font-bold rounded-lg bg-green-100 text-green-800';
+                    // Actualiza el nombre en el título sin recargar la página
+                    document.getElementById('jugador-name').textContent = data.nombre_apellido;
+                } else {
+                    // Manejo de errores 4xx o 5xx del servidor
+                    message.textContent = `❌ Error: ${result.message || 'Fallo al guardar los datos (código: ' + response.status + ').'}`;
+                    message.className = 'message-text mt-6 p-3 text-center font-bold rounded-lg bg-red-100 text-red-800';
+                    console.error('Error de API:', result);
+                }
+            } catch (error) {
+                // 5. Manejo de Error de Red (Servidor caído, CORS, etc.)
+                message.textContent = '❌ Error de red. No se pudo conectar con el servidor.';
+                message.className = 'message-text mt-6 p-3 text-center font-bold rounded-lg bg-red-100 text-red-800';
+                console.error('Error de red/fetch:', error);
+            } finally {
+                // 6. Restaurar Botón
+                submitButton.disabled = false;
+            }
+        });
+    } else {
+        // En caso de que el formulario no se haya renderizado (ej: errorFetching = true)
+        console.warn('Formulario de actualización o botón no encontrado.');
+    }
+</script>

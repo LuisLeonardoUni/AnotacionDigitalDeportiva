@@ -1,0 +1,17 @@
+# getEquipos.http
+# Pruebas de lectura para la entidad Equipos
+
+###
+# 1. BUSCAR TODOS LOS EQUIPOS
+# Respuesta esperada: 200 OK con una lista JSON de equipos
+GET http://localhost:3000/api/equipos
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+###
+# 2. BUSCAR UN EQUIPO POR ID
+# Respuesta esperada: 200 OK con el objeto del equipo, o 404 si no existe
+GET http://localhost:3000/api/equipos/8321b22e-e05c-4e85-a761-cc4ad4aef5d0
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+###
+# REEMPLAZAR el UUID en la URL con el ID de un equipo EXISTENTE.

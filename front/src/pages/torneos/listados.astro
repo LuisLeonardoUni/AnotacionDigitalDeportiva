@@ -1,0 +1,149 @@
+---
+import Layout from '../../layouts/Layout.astro'; 
+
+// Definimos las URLs del API
+const API_BASE_URL = 'http://localhost:3000/api'; 
+const TORNEOS_URL = `${API_BASE_URL}/torneos`; // URL para obtener la lista de torneos
+
+// Definimos las rutas de navegación
+const NAV_LINKS = [
+    { title: 'Inicio', href: '/', current: false },
+    { title: 'Listado de Torneos', href: '/torneos/listado', current: true }, // Marcamos esta como activa
+    { title: 'Crear Torneo', href: '/torneos/crear', current: false },
+    { title: 'Crear Equipo', href: '/equipos/crear', current: false },
+    { title: 'Crear Jugador', href: '/jugadores/crear', current: false },
+];
+
+// --- LÓGICA DE CARGA DE DATOS EN EL SERVIDOR (Astro) ---
+// Función para obtener los torneos
+async function getTorneosData() {
+    try {
+        // En este listado, solo cargamos la información básica de los torneos,
+        // no necesitamos los equipos y jugadores anidados (a menos que el API lo haga por defecto).
+        const response = await fetch(TORNEOS_URL, {
+            method: 'GET',
+            // credentials: 'include', // Descomenta si tu backend requiere cookies de sesión
+        });
+
+        if (!response.ok) {
+            console.error(`Error al cargar torneos: ${response.status} ${response.statusText}`);
+            return null; // Devuelve null si hay un error
+        }
+
+        const data = await response.json();
+        return data; // Esperamos un array de torneos
+    } catch (error) {
+        console.error('Error de conexión al obtener torneos:', error);
+        return null; // Devuelve null si falla la conexión de red
+    }
+}
+
+const torneos = await getTorneosData();
+const hayTorneos = torneos && torneos.length > 0;
+// --- FIN LÓGICA DE CARGA DE DATOS ---
+
+// Componente para una insignia de categoría con color dinámico
+const CategoriaTag = ({ categoria }: { categoria: string }) => {
+    let colorClass = 'bg-gray-100 text-gray-800'; // Default
+    if (categoria === 'bola lenta') colorClass = 'bg-green-100 text-green-800';
+    if (categoria === 'modificado') colorClass = 'bg-indigo-100 text-indigo-800';
+    if (categoria === 'fueteado') colorClass = 'bg-red-100 text-red-800';
+
+    return (
+        <span class={`px-3 py-1 rounded-full text-xs font-medium ${colorClass}`}>
+            {categoria.charAt(0).toUpperCase() + categoria.slice(1)}
+        </span>
+    );
+};
+---
+
+<Layout title="Listado de Torneos - ESDEPORTES">
+
+    <header class="bg-white shadow-md">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 text-xl font-extrabold text-indigo-600">
+                        ESDEPORTES
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    {NAV_LINKS.map((link) => (
+                        <a
+                            href={link.href}
+                            class={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-150 ${
+                                link.current 
+                                    ? 'bg-indigo-600 text-white shadow-lg' 
+                                    : 'text-gray-700 hover:bg-gray-100'
+                            }`}
+                            aria-current={link.current ? 'page' : undefined}
+                        >
+                            {link.title}
+                        </a>
+                    ))}
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="min-h-screen bg-gray-50 p-6 sm:p-10">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-8 text-center">
+                Listado de Torneos Activos 🏆
+            </h1>
+
+            {
+                !torneos 
+                    ? (
+                        // Mensaje de Error de Conexión/Carga
+                        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-md shadow-inner" role="alert">
+                            <p class="font-bold">Error al cargar</p>
+                            <p>No se pudo conectar con el API o los datos son inválidos. Asegúrate de que el backend esté corriendo en `{API_BASE_URL}`.</p>
+                        </div>
+                    )
+                : !hayTorneos
+                    ? (
+                        // Mensaje si no hay torneos
+                        <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-md shadow-inner" role="alert">
+                            <p class="font-bold">¡Sin Torneos!</p>
+                            <p>No hay torneos registrados. Puedes crear uno <a href="/torneos/crear" class="text-yellow-800 underline hover:text-yellow-900">aquí</a>.</p>
+                        </div>
+                    )
+                    : (
+                        // Listado de Torneos
+                        <div class="space-y-6">
+                            {torneos.map(torneo => (
+                                <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-indigo-500 flex justify-between items-start hover:shadow-xl transition-shadow duration-200">
+                                    <div class="flex flex-col">
+                                        <h2 class="text-2xl font-bold text-gray-900 mb-1">
+                                            {torneo.nombre}
+                                        </h2>
+                                        <p class="text-gray-600 text-sm mb-3">
+                                            Inicia: <span class="font-medium">{new Date(torneo.fecha_inicio).toLocaleDateString()}</span>
+                                        </p>
+                                        <div class="mt-2 flex items-center space-x-4">
+                                            <CategoriaTag categoria={torneo.categoria} />
+                                            {/* Si tu API devuelve equipos y quieres mostrar el conteo:
+                                            <span class="text-sm text-gray-500">
+                                                {torneo.equipos ? torneo.equipos.length : 0} Equipos
+                                            </span>
+                                            */}
+                                        </div>
+                                    </div>
+
+                                    <div class="flex space-x-2">
+                                        <a href={`/torneos/${torneo.id}`} class="px-4 py-2 bg-indigo-500 text-white text-sm font-medium rounded-lg hover:bg-indigo-600 transition-colors">
+                                            Ver Detalles
+                                        </a>
+                                        <button class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-300 transition-colors">
+                                            Editar
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )
+            }
+
+        </div>
+    </div>
+</Layout>

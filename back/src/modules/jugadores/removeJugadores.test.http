@@ -1,0 +1,10 @@
+
+
+# removeJugador.http
+# Eliminar un jugador específico por su ID
+DELETE http://localhost:3000/api/jugadores/b0da9a1c-deee-4e34-82a2-819959669b4d
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+###
+# REEMPLAZAR el UUID en la URL con el ID del jugador que deseas eliminar.
+# Respuesta esperada: 204 No Content (Éxito sin contenido de respuesta).

@@ -1,0 +1,99 @@
+---
+// 1. Obtener el ID del partido de los parámetros
+const { partidoid } = Astro.params; 
+
+// 2. Función para obtener los IDs de los equipos y luego sus jugadores
+let localTeamPlayers = [];
+let visitorTeamPlayers = [];
+let partidoData = null;
+
+try {
+    // a) Obtener datos del partido (incluye equipoLocalId y equipoVisitanteId)
+    const resPartido = await fetch(`/api/partidos/${partidoid}`); 
+    if (!resPartido.ok) throw new Error('Partido no encontrado');
+    partidoData = await resPartido.json();
+    
+    const localId = partidoData.equipoLocalId;
+    const visitorId = partidoData.equipoVisitanteId;
+
+    // b) Obtener jugadores para el equipo local
+    const resLocal = await fetch(`/api/equipos/${localId}/jugadores`); 
+    localTeamPlayers = await resLocal.json();
+
+    // c) Obtener jugadores para el equipo visitante
+    const resVisitor = await fetch(`/api/equipos/${visitorId}/jugadores`); 
+    visitorTeamPlayers = await resVisitor.json();
+
+} catch (error) {
+    console.error("Error al cargar datos:", error);
+    // Manejar error en la UI
+}
+---
+
+<!-- 3. Renderizar la UI -->
+<div class="p-6">
+    <h1 class="text-2xl font-bold">Alineación del Partido {partidoid}</h1>
+    
+    <!-- Muestra los jugadores del Equipo Local -->
+    <h2 class="mt-4 text-xl font-semibold">{partidoData?.equipoLocal?.nombre || 'Equipo Local'}</h2>
+    <ul>
+        {localTeamPlayers.map(player => <li>{player.nombre} ({player.posicion})</li>)}
+    </ul>
+    
+    <!-- Muestra los jugadores del Equipo Visitante -->
+    <h2 class="mt-4 text-xl font-semibold">{partidoData?.equipoVisitante?.nombre || 'Equipo Visitante'}</h2>
+    <ul>
+        {visitorTeamPlayers.map(player => <li>{player.nombre} ({player.posicion})</li>)}
+    </ul>
+    
+    <!-- Lógica para definir la alineación y guardar en Supabase -->
+</div>
+```
+
+---
+
+## 3. Ajuste del Backend (Express/Supabase)
+
+Para que el punto **B.1** (la carga de jugadores) funcione eficientemente, es crucial que tu endpoint de Express para `/api/partidos/:partidoid` no solo devuelva los datos del partido, sino que idealmente también incluya (haga un `JOIN` o una subconsulta) los datos del equipo:
+
+### Ejemplo de Endpoint para Partidos
+
+Tu servicio de `partidos` en Express debería hacer un *join* para obtener la información básica de los equipos:
+
+```javascript
+// plays.service.js (Ejemplo)
+async function getPartidoById(id) {
+    const partido = await db.query(
+        `SELECT 
+            p.*, 
+            el.nombre AS equipo_local_nombre, 
+            el.id AS equipo_local_id,
+            ev.nombre AS equipo_visitante_nombre, 
+            ev.id AS equipo_visitante_id
+        FROM partidos p
+        JOIN equipos el ON p.equipoLocalId = el.id
+        JOIN equipos ev ON p.equipoVisitanteId = ev.id
+        WHERE p.id = $1`,
+        [id]
+    );
+
+    if (!partido.rows.length) {
+        throw new ErrorWithStatus('Partido no encontrado', 404);
+    }
+    
+    // Retorna los IDs de los equipos para que Astro los use.
+    return {
+        ...partido.rows[0],
+        equipoLocalId: partido.rows[0].equipo_local_id,
+        equipoVisitanteId: partido.rows[0].equipo_visitante_id,
+    };
+}
+```
+
+### Endpoint para Jugadores por Equipo
+
+Y el endpoint para listar jugadores por equipo, que ya tienes en `app.js` (`/api/equipos/:equipoId/jugadores`), debe estar implementado para que la solicitud en Astro funcione:
+
+```javascript
+// equipos/:equipoId/jugadores
+// Esto debería devolver todos los jugadores cuyo foreign key 'equipoId' coincida.

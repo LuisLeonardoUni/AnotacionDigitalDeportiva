@@ -1,0 +1,8 @@
+# removeEquipos.http
+# Eliminar un equipo por su ID
+DELETE http://localhost:3000/api/equipos/96ecd589-f66f-4021-b6a0-adc7f2ca0da7
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+###
+# REEMPLAZAR el UUID del equipo en la URL con el ID que deseas eliminar.
+# Respuesta esperada: 204 No Content (Éxito sin contenido de respuesta).

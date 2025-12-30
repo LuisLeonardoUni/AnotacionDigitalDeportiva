@@ -1,0 +1,191 @@
+---
+// src/pages/torneos/principal.astro
+import Layout from '../../layouts/Layout.astro'; 
+
+const API_BASE_URL = 'http://localhost:3000/api'; 
+const TORNEOS_URL = `${API_BASE_URL}/torneos`;
+
+let torneos = [];
+let errorFetching = null;
+    
+// Bloque principal para obtener datos del backend
+try {
+    const response = await fetch(TORNEOS_URL, {
+        method: 'GET',
+        credentials: 'include',
+    });
+
+    if (!response.ok) {
+        throw new Error(`Error ${response.status}: No se pudo cargar la lista de torneos.`);
+    }
+
+    const data = await response.json(); 
+    // Asegurarse de que `torneos` sea el array de datos
+    torneos = Array.isArray(data) ? data : data.data || []; 
+
+} catch (e) {
+    errorFetching = `Error al cargar torneos: ${e.message}. Verifique el backend y CORS.`;
+    console.error(e);
+}
+---
+
+<Layout title="Dashboard de Torneos">
+    <div class="min-h-screen bg-gray-50 flex flex-col items-center pt-10">
+        <div class="w-full max-w-4xl px-4">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-8 text-center">Dashboard de Gestión de Torneos 📝</h1>
+            
+            {/* BLOQUE DE BOTONES DE CREACIÓN Y ASIGNACIÓN */}
+            <div class="flex flex-wrap justify-center gap-4 mb-10 p-4 border rounded-xl bg-white shadow-sm">
+                
+                {/* 🎯 BOTÓN DE ASIGNACIÓN AÑADIDO */}
+                <a href="/torneos/asignar" class="py-2 px-6 rounded-md text-white bg-purple-600 hover:bg-purple-700 font-medium whitespace-nowrap">
+                    ⚙️ Asignar Equipos/Jugadores
+                </a>
+
+                <a href="/torneos/crear" class="py-2 px-6 rounded-md text-white bg-indigo-600 hover:bg-indigo-700 font-medium whitespace-nowrap">
+                    + Crear Torneo
+                </a>
+                <a href="/equipos/crear" class="py-2 px-6 rounded-md text-white bg-green-600 hover:bg-green-700 font-medium whitespace-nowrap">
+                    + Crear Equipo
+                </a>
+                <a href="/jugadores/crear" class="py-2 px-6 rounded-md text-white bg-blue-600 hover:bg-blue-700 font-medium whitespace-nowrap">
+                    + Crear Jugador
+                </a>
+            </div>
+
+            {errorFetching && (
+                <p class="text-center text-red-600 bg-red-100 p-3 rounded-md mb-4">{errorFetching}</p>
+            )}
+
+            <div class="space-y-6">
+                {torneos.length === 0 ? (
+                    <p class="text-center text-gray-500">No hay torneos registrados.</p>
+                ) : (
+                    torneos.map((torneo) => (
+                        <div key={torneo.id} class="bg-white p-6 rounded-xl shadow-lg border border-gray-100">
+                            
+                            {/* ENCABEZADO Y ACCIONES DEL TORNEO */}
+                            <div class="flex items-center justify-between border-b pb-4 mb-4">
+                                <div class="flex items-center">
+                                    <span class="text-3xl mr-4">🏆</span>
+                                    <p class="font-bold text-xl text-gray-800">
+                                        {torneo.nombre}
+                                    </p>
+                                </div>
+                                
+                                <div class="flex space-x-4 text-sm font-medium">
+                                    <a 
+                                        href={`/torneos/actualizar/${torneo.id}`} 
+                                        class="text-blue-600 hover:text-blue-800 transition duration-150"
+                                    >
+                                        Actualizar
+                                    </a>
+                                    <button
+                                        data-id={torneo.id}
+                                        data-nombre={torneo.nombre}
+                                        class="eliminar-torneo-btn text-red-600 hover:text-red-800 transition duration-150 cursor-pointer"
+                                    >
+                                        Eliminar
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            {/* SECCIÓN DE EQUIPOS Y JUGADORES */}
+                            <div class="mt-4">
+                                <h3 class="text-lg font-semibold text-gray-700 mb-3">
+                                    Equipos Inscritos: ({torneo.equipos?.length || 0})
+                                </h3>
+                                
+                                <ul class="space-y-3 pl-2">
+                                    {/* Mapeo de Equipos */}
+                                    {torneo.equipos?.length > 0 ? (
+                                        torneo.equipos.map((equipo) => (
+                                            <li key={equipo.id} class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                                                {/* Elemento <details> para ocultar/mostrar jugadores */}
+                                                <details>
+                                                    <summary class="font-medium text-gray-800 cursor-pointer text-base hover:text-indigo-600 flex justify-between items-center">
+                                                        <span class="w-2/3">⚽ {equipo.nombre} (Jugadores: {equipo.jugadores?.length || 0})</span>
+                                                        
+                                                        {/* BOTONES DE ACCIÓN PARA EQUIPO */}
+                                                        <div class="inline-flex space-x-3 text-sm font-normal">
+                                                            <a 
+                                                                href={`/equipos/actualizar/${equipo.id}`} 
+                                                                class="text-blue-500 hover:text-blue-700"
+                                                            >
+                                                                Editar
+                                                            </a>
+                                                            <button
+                                                                data-id={equipo.id}
+                                                                data-nombre={equipo.nombre}
+                                                                class="eliminar-equipo-btn text-red-500 hover:text-red-700 cursor-pointer"
+                                                            >
+                                                                Eliminar
+                                                            </button>
+                                                        </div>
+                                                    </summary>
+                                                    
+                                                    {/* Listado de Jugadores */}
+                                                    <ul class="list-disc list-inside mt-2 ml-4 text-sm text-gray-600 space-y-1">
+                                                        {equipo.jugadores?.length > 0 ? (
+                                                            equipo.jugadores.map(jugador => (
+                                                                <li key={jugador.id} class="truncate flex justify-between items-center pr-4">
+                                                                    <span class="w-2/3">👤 {jugador.nombre_apellido}</span>
+                                                                    
+                                                                    {/* BOTONES DE ACCIÓN PARA JUGADOR */}
+                                                                    <div class="inline-flex space-x-3 text-sm">
+                                                                        <a 
+                                                                            href={`/jugadores/actualizar/${jugador.id}`} 
+                                                                            class="text-blue-500 hover:text-blue-700"
+                                                                        >
+                                                                            Editar
+                                                                        </a>
+                                                                        <button
+                                                                            data-id={jugador.id}
+                                                                            data-nombre={jugador.nombre_apellido}
+                                                                            class="eliminar-jugador-btn text-red-500 hover:text-red-700 cursor-pointer"
+                                                                        >
+                                                                            Eliminar
+                                                                        </button>
+                                                                    </div>
+                                                                </li>
+                                                            ))
+                                                        ) : (
+                                                            <li class="italic text-gray-500">Sin jugadores registrados en este equipo.</li>
+                                                        )}
+                                                    </ul>
+                                                </details>
+                                            </li>
+                                        ))
+                                    ) : (
+                                        <p class="text-sm text-gray-500 italic ml-2">Este torneo aún no tiene equipos inscritos.</p>
+                                    )}
+                                </ul>
+                            </div>
+                        </div>
+                    ))
+                )}
+            </div>
+        </div>
+    </div>
+</Layout>
+
+<script type="module">
+  // @ts-nocheck
+  
+  // Importación corregida a ruta absoluta
+  import { setupDeleteListeners } from '/src/utils/eliminar'; 
+
+  const API_BASE_URL = 'http://localhost:3000/api';
+  const TORNEOS_URL = `${API_BASE_URL}/torneos`;
+  const EQUIPOS_URL = `${API_BASE_URL}/equipos`; 
+  const JUGADORES_URL = `${API_BASE_URL}/jugadores`; 
+
+  // 1. Torneos
+  setupDeleteListeners('.eliminar-torneo-btn', TORNEOS_URL);
+
+  // 2. Equipos
+  setupDeleteListeners('.eliminar-equipo-btn', EQUIPOS_URL);
+
+  // 3. Jugadores
+  setupDeleteListeners('.eliminar-jugador-btn', JUGADORES_URL);
+</script>

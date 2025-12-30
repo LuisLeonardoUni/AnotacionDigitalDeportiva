@@ -1,0 +1,11 @@
+
+POST http://localhost:3000/api/jugadores
+Content-Type: application/json
+
+{
+    "equipo_id": "092555a4-ad70-41ab-8315-6a8ae800d456",
+    "nombre_apellido": "Luisn Guerrero",
+    "cedula": "1634385648",
+    "fecha_nacimiento": "1983-04-18",
+    "categoria": "modificado"
+}

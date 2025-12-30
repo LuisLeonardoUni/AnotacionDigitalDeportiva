@@ -1,0 +1,17 @@
+# getJugadores.http
+# Pruebas de lectura para la entidad Jugadores
+
+###
+# 1. BUSCAR TODOS LOS JUGADORES DE UN EQUIPO (Ruta anidada)
+# Respuesta esperada: 200 OK con una lista JSON de jugadores
+GET http://localhost:3000/api/equipos/ad1bc4bd-8b6d-41f6-a26f-cbf4288b6d19/jugadores
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+###
+# 2. BUSCAR UN JUGADOR POR SU ID (Ruta directa)
+# Respuesta esperada: 200 OK con el objeto del jugador, o 404 si no existe
+GET http://localhost:3000/api/jugadores/ad1bc4bd-8b6d-41f6-a26f-cbf4288b6d19
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+###
+# NOTA: REEMPLAZAR los UUIDs con valores REALES.

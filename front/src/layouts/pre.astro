@@ -1,0 +1,133 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+export const prerender = false;
+
+const TORNEOS_URL = 'http://localhost:3000/api/torneos';
+const torneoId = Astro.params.id;
+
+let torneo = { nombre: "" };
+let errorFetching = null;
+let formattedDate = ''; // Variable para almacenar la fecha en formato YYYY-MM-DD
+
+// LÓGICA DE CARGA (GET)
+try {
+    const response = await fetch(`${TORNEOS_URL}/${torneoId}`, {credentials: 'include'});
+    
+    if (!response.ok) {
+        throw new Error(`Error ${response.status}: Torneo no encontrado.`);
+    }
+    torneo = await response.json();
+    
+    console.log(`ESTE ES EL TORNEO QUE SE VA ACTUALIZAR:`, torneo.nombre);
+    
+        if (torneo.fecha_inicio) {
+        // Convierte la fecha ISO a YYYY-MM-DD
+        formattedDate = new Date(torneo.fecha_inicio).toISOString().split('T')[0];
+    }
+    
+    console.log(`Y FECHA DE INICIO ES LEEEEEEOOOO:`, torneo.nombre, formattedDate);
+
+} catch (e) {
+    errorFetching = e.message;
+    console.error(`Error al cargar:`, e);
+}
+
+
+// FIN DEL BLOQUE DE CÓDIGO DE SERVIDOR
+---
+<Layout title={`Editar: ${torneo.nombre}`}>
+    {/* 💡 CONTENEDOR MINIMALISTA Y CENTRADO */}
+    <div class="max-w-md mx-auto mt-16 p-8 bg-white rounded-xl shadow-2xl border border-gray-100">
+        
+        {/* TÍTULO */}
+        <h1 class="text-3xl font-light text-gray-800 mb-8 text-center">
+            Editar Torneo: 
+            <span id="torneo-name" class="font-bold text-blue-600 block mt-1">{torneo.nombre}</span>
+        </h1>
+        
+        <form id="updateForm" class="space-y-6">
+            
+            {/* Campo Nombre */}
+            <div>
+                <label for="nombre" class="block text-sm font-medium text-gray-600 mb-1">Nuevo Nombre:</label>
+                <input
+                    type="text"
+                    id="nombre"
+                    name="nombre" 
+                    required
+                    value={torneo.nombre}
+                    class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out placeholder-gray-400"
+                />
+            </div>
+            
+            {/* Campo Fecha */}
+            <div>
+                <label for="fecha_inicio" class="block text-sm font-medium text-gray-600 mb-1">Fecha de Inicio:</label>
+                <input
+                    type="date"
+                    id="fecha_inicio"
+                    name="fecha_inicio" 
+                    required
+                    value={formattedDate}
+                    class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out"
+                />
+            </div>
+
+            {/* BOTÓN GRANDE Y VISIBLE */}
+            <button 
+                type="submit" 
+                class="submit-button w-full py-3 mt-8 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition duration-200 ease-in-out shadow-lg"
+            >
+                Guardar Cambios
+            </button>
+            
+        </form>
+        
+        {/* Área de Mensajes */}
+        <p id="message" class="message-text mt-6 p-3 text-center font-medium rounded-lg"></p>
+        
+    </div>
+</Layout>
+
+
+
+<script>
+    // @ts-nocheck
+    const TORNEOS_URL = 'http://localhost:3000/api/torneos';
+    const torneoId = document.location.pathname.split('/').pop();
+    const form = document.getElementById('updateForm');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        message.textContent = 'Enviando...';
+
+        const formData = new FormData(form);
+        const data = {
+            nombre: formData.get('nombre'),
+            fecha_inicio: formData.get('fecha_inicio'),
+            torneo_id: torneoId,
+        };
+
+        try {
+            const response = await fetch(`${TORNEOS_URL}/${torneoId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(data),
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                message.textContent = `✅ Éxito: ${result.message || 'Nombre actualizado.'}`;
+                document.getElementById('torneo-name').textContent = data.nombre;
+            } else {
+                message.textContent = `❌ Error: ${result.message || 'Fallo al guardar.'}`;
+            }
+        } catch (error) {
+            message.textContent = '❌ Error de red.';
+            console.error('Error de red:', error);
+        }
+    });
+</script>

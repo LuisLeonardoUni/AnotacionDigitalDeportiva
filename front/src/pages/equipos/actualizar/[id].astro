@@ -1,0 +1,168 @@
+---
+// Importa tu layout base
+import Layout from '../../../layouts/Layout.astro';
+// Desactiva el prerenderizado para páginas que manejan datos dinámicos y formularios
+export const prerender = false; 
+
+// --- Configuración de la API y Obtención de Parámetros ---
+
+// Ajusta esta URL a tu endpoint de Equipos
+const EQUIPOS_URL = 'http://localhost:3000/api/equipos'; 
+// Obtiene el ID del equipo desde la URL
+const equipoId = Astro.params.id; 
+
+// Variables de estado iniciales
+let equipo = { nombre: "" };
+let errorFetching = null;
+
+// --- LÓGICA DE CARGA (GET) del Equipo ---
+try {
+    // Intenta obtener los datos del equipo por su ID
+    const response = await fetch(`${EQUIPOS_URL}/${equipoId}`, {credentials: 'include'});
+    
+    if (!response.ok) {
+        // Lanza un error si la respuesta no es 200 (OK)
+        throw new Error(`Error ${response.status}: Equipo no encontrado.`);
+    }
+    // Parsea la respuesta JSON al objeto 'equipo'
+    equipo = await response.json(); 
+    
+    console.log(`ESTE ES EL EQUIPO QUE SE VA A ACTUALIZAR:`, equipo.nombre);
+
+} catch (e) {
+    // Captura cualquier error de red o de API
+    errorFetching = e.message;
+    console.error(`Error al cargar el equipo:`, e);
+}
+
+
+// FIN DEL BLOQUE DE CÓDIGO DE SERVIDOR
+---
+
+<Layout title={`Editar: ${equipo.nombre}`}>
+    {/* Contenedor principal con estilos de Tailwind CSS */}
+    <div class="max-w-md mx-auto mt-16 p-8 bg-white rounded-xl shadow-2xl border border-gray-100">
+        
+        {/* Manejo de Error de Carga */}
+        {errorFetching && (
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-6" role="alert">
+                <strong class="font-bold">Error de Carga:</strong>
+                <span class="block sm:inline"> {errorFetching}</span>
+            </div>
+        )}
+
+        {/* Si no hay error, muestra el formulario */}
+        {!errorFetching && (
+            <>
+                {/* TÍTULO */}
+                <h1 class="text-3xl font-light text-gray-800 mb-8 text-center">
+                    Editar Equipo: 
+                    {/* El span para actualizar el nombre en tiempo real */}
+                    <span id="equipo-name" class="font-bold text-green-600 block mt-1">{equipo.nombre}</span>
+                </h1>
+                
+                {/* Formulario de Edición */}
+                <form id="updateForm" class="space-y-6">
+                    
+                    {/* Campo Nombre */}
+                    <div>
+                        <label for="nombre" class="block text-sm font-medium text-gray-600 mb-1">Nuevo Nombre del Equipo:</label>
+                        <input
+                            type="text"
+                            id="nombre"
+                            name="nombre" 
+                            required
+                            minlength="3"
+                            maxlength="50"
+                            // El valor inicial se toma de los datos cargados
+                            value={equipo.nombre} 
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500 transition duration-150 ease-in-out placeholder-gray-400"
+                        />
+                    </div>
+                    
+                    {/* BOTÓN DE ENVÍO */}
+                    <button 
+                        type="submit" 
+                        class="submit-button w-full py-3 mt-8 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition duration-200 ease-in-out shadow-lg disabled:opacity-50"
+                    >
+                        Guardar Nombre del Equipo
+                    </button>
+                    
+                </form>
+                
+                {/* Área de Mensajes (éxito/error) */}
+                <p id="message" class="message-text mt-6 p-3 text-center font-medium rounded-lg"></p>
+            </>
+        )}
+        
+    </div>
+</Layout>
+
+{/* -------------------------------------------------------------------------------------------------------------------- */}
+
+{/* Bloque de JavaScript para manejar el envío del formulario (PUT) */}
+<script>
+    // La directiva @ts-nocheck se usa a menudo en proyectos mixtos para simplificar la configuración.
+    // @ts-nocheck 
+
+    // Ajusta esta URL a tu endpoint de Equipos
+    const EQUIPOS_URL = 'http://localhost:3000/api/equipos'; 
+    // Obtiene el ID del equipo desde la URL (Funciona porque estás en una ruta dinámica [id])
+    const equipoId = document.location.pathname.split('/').pop(); 
+    
+    // Obtiene referencias a los elementos del DOM
+    const form = document.getElementById('updateForm');
+    const message = document.getElementById('message');
+    const submitButton = form.querySelector('.submit-button');
+
+
+    // Escucha el evento de envío del formulario
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault(); // Evita el envío tradicional del formulario
+        
+        // Muestra un mensaje de carga y deshabilita el botón
+        message.textContent = 'Guardando cambios...';
+        message.className = 'message-text mt-6 p-3 text-center font-medium rounded-lg bg-yellow-100 text-yellow-800';
+        submitButton.disabled = true;
+
+        const formData = new FormData(form);
+        // Prepara los datos a enviar al API (solo necesitamos el nombre)
+        const data = {
+            nombre: formData.get('nombre'),
+            // Si tu API requiere el ID en el body, lo puedes incluir, pero generalmente va en la URL.
+            // equipo_id: equipoId, 
+        };
+
+        try {
+            // Realiza la petición PUT al endpoint específico del equipo
+            const response = await fetch(`${EQUIPOS_URL}/${equipoId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include', // Para enviar cookies si manejas sesión
+                body: JSON.stringify(data),
+            });
+
+            // Intenta leer la respuesta JSON del servidor
+            const result = await response.json();
+
+            if (response.ok) {
+                // Éxito: Actualiza el mensaje y el nombre mostrado en el título
+                message.textContent = `✅ Éxito: ${result.message || 'Nombre del equipo actualizado.'}`;
+                message.className = 'message-text mt-6 p-3 text-center font-bold rounded-lg bg-green-100 text-green-800';
+                document.getElementById('equipo-name').textContent = data.nombre;
+            } else {
+                // Error de API (ej: validación fallida)
+                message.textContent = `❌ Error: ${result.message || 'Fallo al guardar el nombre.'}`;
+                message.className = 'message-text mt-6 p-3 text-center font-bold rounded-lg bg-red-100 text-red-800';
+            }
+        } catch (error) {
+            // Error de red (ej: servidor caído)
+            message.textContent = '❌ Error de red. No se pudo conectar con el servidor.';
+            message.className = 'message-text mt-6 p-3 text-center font-bold rounded-lg bg-red-100 text-red-800';
+            console.error('Error de red:', error);
+        } finally {
+            // Vuelve a habilitar el botón al finalizar la operación
+            submitButton.disabled = false;
+        }
+    });
+</script>

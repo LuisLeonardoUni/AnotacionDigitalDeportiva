@@ -1,0 +1,24 @@
+### Test: Agregar una nueva jugada (POST /api/plays)
+
+# Asume que ya iniciaste sesión y tienes la cookie 'access_token' establecida
+# Si no has iniciado sesión, el middleware 'authenticateUser' te dará un 401.
+
+### Test: Agregar una nueva jugada (POST /api/plays)
+
+### Test: Agregar una nueva jugada (POST /api/plays)
+
+### Agregar Jugada
+### Test: Agregar una nueva jugada
+POST http://localhost:3000/api/plays
+Content-Type: application/json
+
+{
+  "playerName": "Juan PerGuerrero",
+  "playType": "hit",
+  "inning": 35,
+  "hitLocation": {
+    "x": 50,
+    "y": 75
+  },
+  "hitType": "linea"
+}

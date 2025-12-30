@@ -1,0 +1,58 @@
+<div id="auth-div">
+    <!-- Muestra el mensaje de carga mientras se verifica la sesión -->
+    <p id="loading-text">Cargando...</p>
+    <!-- Este es el contenedor del contenido real de la página, oculto por defecto -->
+    <div id="auth-content" class="hidden">
+        <!-- Slot: Aquí se renderiza el contenido de index.astro -->
+        <slot />
+    </div>
+</div>
+
+<script>
+    // @ts-nocheck
+    // Importa el módulo de autenticación para verificar la sesión
+    import AuthModule from "./auth.module";
+    
+    // Obtiene referencias a los elementos del DOM
+    const loadingText = document.querySelector('#loading-text');
+    const authContent = document.querySelector('#auth-content');
+    const authDiv = document.querySelector('#auth-div');
+    
+    // Función principal para verificar la autenticación
+    async function checkAuth() {
+        try {
+            // Intenta obtener el usuario logueado. Esto fallará si no hay sesión.
+            const user = await AuthModule.getLoggedUser();
+            
+            // LÓGICA PARA EL HOME:
+            // Si el usuario existe, el script termina sin redirigir,
+            // permitiendo que el código pase a mostrar el contenido del Home.
+            if (user) {
+                // Si la sesión es válida, el contenido del Home se mostrará.
+            }
+
+            // Si llegamos aquí (hay usuario o no es un flujo protegido), mostramos el contenido.
+            authContent.classList.remove('hidden'); 
+
+        } catch (error) {
+            // Manejo de errores de autenticación
+            // 401 (Unauthorized) o 403 (Forbidden) indican que la sesión es inválida.
+            if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+                // Si no hay sesión válida, forzamos la redirección al login.
+                location.replace('/login');
+            } else {
+                // Para otros errores no relacionados con autenticación, mostramos el Home.
+                console.error("Error al verificar la sesión, mostrando Home por defecto:", error);
+                authContent.classList.remove('hidden');
+            }
+        } finally {
+            // Siempre eliminamos el mensaje de "Cargando..." al finalizar.
+            if (loadingText) {
+                loadingText.remove();
+            }
+        }
+    }
+
+    // Ejecuta la función de verificación al cargar el script
+    checkAuth();
+</script>

@@ -1,0 +1,8 @@
+# removeTorneo.http
+# Eliminar un torneo específico
+DELETE http://localhost:3000/api/torneos/a35b1da4-07a4-426c-bbeb-d8a1df7061e7
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+###
+# REEMPLAZAR el UUID en la URL con el ID que deseas eliminar.
+# Respuesta esperada: 204 No Content

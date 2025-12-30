@@ -1,0 +1,15 @@
+# updateEquipos.http
+# Actualizar el nombre de un equipo (PATCH/PUT)
+PUT http://localhost:3000/api/equipos/1f21a9be-80ec-427d-a511-8b37ee7babb0
+Content-Type: application/json
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+{
+    "nombre": "Los RANAS Moeeeedificado",
+    "torneo_id": "6733aa06-b674-4bb0-b188-71a4fd5cf884" 
+}
+
+###
+# 1. REEMPLAZAR el UUID en la URL con el ID del equipo a modificar.
+# 2. REEMPLAZAR el UUID de torneo si lo vas a cambiar.
+# Respuesta esperada: 200 OK con el objeto actualizado.

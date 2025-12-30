@@ -1,0 +1,17 @@
+# updateJugador.http
+# Actualizar un jugador específico por su ID
+PUT http://localhost:3000/api/jugadores/ad1bc4bd-8b6d-41f6-a26f-cbf4288b6d19
+Content-Type: application/json
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+{
+    "nombre_apellido": "Lionel Messi",
+    "cedula": "1764448-UPDATED",
+    "fecha_nacimiento": "1987-06-24",
+    "categoria": "fueteado"
+}
+
+###
+# 1. REEMPLAZAR el UUID en la URL con el ID de un jugador EXISTENTE.
+# 2. Si se actualiza la 'cedula', debe ser un valor ÚNICO que no exista ya en la base de datos.
+# Respuesta esperada: 200 OK con el objeto actualizado.

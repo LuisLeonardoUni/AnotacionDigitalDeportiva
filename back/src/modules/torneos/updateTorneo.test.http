@@ -1,0 +1,10 @@
+PUT http://localhost:3000/api/torneos/f57a9e02-5488-450f-93a7-988cb20d79b9
+Content-Type: application/json
+Authorization: Bearer <TOKEN_JWT_AQUI>
+
+{
+    "nombre": "Copa Navidad Dic-2025",
+    "torneo_id": "f57a9e02-5488-450f-93a7-988cb20d79b9",
+    "fecha_inicio": "2025-10-15"
+}
+

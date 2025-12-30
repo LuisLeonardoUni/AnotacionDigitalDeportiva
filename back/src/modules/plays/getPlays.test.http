@@ -1,0 +1,8 @@
+### Test: Obtener todas las estadísticas de jugadas (GET /api/plays/stats)
+
+# La ruta para obtener estadísticas debe ser una ruta GET separada.
+# Asume que ya iniciaste sesión y tienes la cookie 'access_token' establecida.
+
+GET http://localhost:3000/api/plays/stats
+
+

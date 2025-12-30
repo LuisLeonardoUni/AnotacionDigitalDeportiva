@@ -1,0 +1,557 @@
+---
+// src/pages/torneos/asignar.astro
+import Layout from '../../layouts/Layout.astro';
+
+// Configuración de la API
+const API_BASE_URL = 'http://localhost:3000/api';
+const TORNEOS_URL = `${API_BASE_URL}/torneos`;
+// URL para obtener TODOS los jugadores (necesaria para el fetch en el cliente)
+const JUGADORES_URL = `${API_BASE_URL}/jugadores`; 
+
+let torneos = [];
+let errorFetching = null;
+    
+// 1. OBTENER DATOS DE LA API (Ejecución en el servidor)
+try {
+    const response = await fetch(TORNEOS_URL, { credentials: 'include' });
+
+    if (!response.ok) {
+        throw new Error(`Error ${response.status}: No se pudo cargar la lista de torneos.`);
+    }
+    
+    let data = await response.json();
+    torneos = Array.isArray(data) ? data : data.data || [];
+
+} catch (e) {
+    errorFetching = `🚨 FALLO DE API: ${e.message}. Asegúrese de que el servidor esté corriendo en ${API_BASE_URL}.`;
+    console.error(e);
+}
+
+// 2. PREPARAR DATOS DE EQUIPOS
+const torneosEquiposJson = JSON.stringify(torneos.map(t => ({
+    id: t.id,
+    nombre: t.nombre,
+    equipos: t.equipos ? t.equipos.map(e => ({ 
+        id: e.id, 
+        nombre: e.nombre,
+    })) : []
+})));
+---
+
+<Layout title="Asignar Partido Simplificado">
+    <div class="min-h-screen bg-gray-50 flex flex-col items-center pt-10">
+        <div class="w-full max-w-4xl px-4">
+            
+            {/* 🚀 BOTÓN DE VOLVER AÑADIDO */}
+            <button
+                type="button"
+                onclick="history.back()"
+                class="mb-4 inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150"
+            >
+                ⬅️ Volver
+            </button>
+            {/* ----------------------------- */}
+
+            <h1 class="text-3xl font-extrabold text-gray-900 mb-8 text-center">
+                Asignación de Partido 📝
+            </h1>
+
+            {errorFetching && (
+                <div class="text-center bg-red-200 border-l-4 border-red-500 text-red-700 p-4 mb-6 font-medium" role="alert">
+                    <p class="font-bold">Error de Carga de Datos:</p>
+                    <p>{errorFetching}</p>
+                </div>
+            )}
+
+            <div id="message" class="mb-4 text-center font-semibold"></div>
+            
+            {!errorFetching && (
+                <form 
+                    id="asignacionForm" 
+                    class="bg-white p-8 rounded-xl shadow-2xl space-y-6" 
+                >
+                    {/* Contenedor JSON seguro con los datos de Torneos y Equipos */}
+                    <script 
+                        id="torneosDataScript" 
+                        type="application/json" 
+                        set:html={torneosEquiposJson}
+                    ></script>
+                    
+                    {/* Contenedor para la URL de la API de Jugadores */}
+                    <script 
+                        id="jugadoresUrlScript" 
+                        type="text/plain" 
+                        set:html={JUGADORES_URL}
+                    ></script>
+
+                    {/* 1. SELECCIONAR TORNEO */}
+                    <div>
+                        <label for="torneoId" class="block text-sm font-medium text-gray-700 mb-2">
+                            1. Seleccionar Torneo
+                        </label>
+                        <select
+                            id="torneoId"
+                            name="torneoId"
+                            class="mt-1 block w-full p-3 border border-gray-300 bg-white rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-base"
+                        >
+                            <option value="">-- Seleccione un Torneo --</option>
+                            {torneos.map(torneo => (
+                                <option value={torneo.id}>
+                                    {torneo.nombre}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    
+                    {/* SEPARADOR VISUAL */}
+                    <div class="py-4 border-t border-gray-200">
+                        <h3 class="text-lg font-bold text-gray-800">2. Seleccionar Equipos</h3>
+                    </div>
+
+                    {/* 2. EQUIPO LOCAL */}
+                    <div>
+                        <label for="equipoLocalId" class="block text-sm font-medium text-gray-700 mb-2">
+                            Equipo Local (Home) 🏟️
+                        </label>
+                        <select
+                            id="equipoLocalId"
+                            name="equipoLocalId"
+                            class="mt-1 block w-full p-3 border border-gray-300 bg-white rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-base"
+                            disabled
+                        >
+                            <option value="">-- Seleccione un Torneo --</option>
+                        </select>
+                    </div>
+                    
+                    {/* 3. EQUIPO VISITANTE */}
+                    <div>
+                        <label for="equipoVisitanteId" class="block text-sm font-medium text-gray-700 mb-2">
+                            Equipo Visitante (Away) 🚌
+                        </label>
+                        <select
+                            id="equipoVisitanteId"
+                            name="equipoVisitanteId"
+                            class="mt-1 block w-full p-3 border border-gray-300 bg-white rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-base"
+                            disabled
+                        >
+                            <option value="">-- Seleccione un Torneo --</option>
+                        </select>
+                    </div>
+                    
+                    {/* --- SECCIÓN DE JUGADORES --- */}
+                    <div id="jugadoresSection" class="pt-6 border-t border-gray-200 hidden">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center">3. Jugadores Seleccionados (Checklist)</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {/* Contenedor del Equipo Local */}
+                            <div id="jugadoresLocalContainer" class="bg-blue-50 p-4 rounded-lg shadow-inner">
+                                <p class="font-semibold text-blue-700 mb-2">Jugadores Local:</p>
+                                <ul id="jugadoresLocalList" class="space-y-1 text-sm">
+                                    {/* Aquí se inyectará la lista con checkboxes */}
+                                </ul>
+                            </div>
+                            {/* Contenedor del Equipo Visitante */}
+                            <div id="jugadoresVisitanteContainer" class="bg-red-50 p-4 rounded-lg shadow-inner">
+                                <p class="font-semibold text-red-700 mb-2">Jugadores Visitante:</p>
+                                <ul id="jugadoresVisitanteList" class="space-y-1 text-sm">
+                                    {/* Aquí se inyectará la lista con checkboxes */}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    {/* --- FIN SECCIÓN DE JUGADORES --- */}
+
+                    <button
+                        type="submit"
+                        id="submitButton"
+                        class="w-full py-3 px-4 border border-transparent rounded-md shadow-sm text-lg font-bold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150"
+                        disabled
+                    >
+                        Iniciar Anotación
+                    </button>
+                </form>
+            )}
+        </div>
+    </div>
+</Layout>
+
+<script type="module">
+    // @ts-nocheck
+    
+    // 🚀 CORRECCIÓN APLICADA: Redirección a la ruta /contacts
+    const ANOTACION_PAGE_PATH = '/contacts'; 
+    
+    const form = document.getElementById('asignacionForm');
+        
+    // LECTURA DE DATOS INYECTADOS
+    const torneosDataScript = document.getElementById('torneosDataScript');
+    const jugadoresUrlScript = document.getElementById('jugadoresUrlScript');
+    
+    const torneosDataString = torneosDataScript?.textContent; 
+    const JUGADORES_API_URL = jugadoresUrlScript?.textContent;
+
+    let torneosData = [];
+    // Estado global para almacenar jugadores cargados (ID y Nombre)
+    let jugadoresCargados = { local: [], visitante: [] };
+    
+    if (torneosDataString) {
+        try {
+            torneosData = JSON.parse(torneosDataString);
+        } catch(e) {
+            console.error("Error al parsear torneosData JSON:", e);
+        }
+    } 
+
+
+    const torneoSelect = document.getElementById('torneoId');
+    const localSelect = document.getElementById('equipoLocalId');
+    const visitanteSelect = document.getElementById('equipoVisitanteId');
+    const messageDisplay = document.getElementById('message');
+    const submitButton = document.getElementById('submitButton');
+    
+    // ELEMENTOS DE JUGADORES
+    const jugadoresSection = document.getElementById('jugadoresSection');
+    const jugadoresLocalList = document.getElementById('jugadoresLocalList');
+    const jugadoresVisitanteList = document.getElementById('jugadoresVisitanteList');
+
+
+    const showMessage = (msg, isError = false) => {
+        messageDisplay.innerHTML = msg;
+        messageDisplay.className = isError 
+            ? 'text-sm font-medium text-red-600' 
+            : 'text-sm font-medium text-green-600';
+    };
+    
+    
+    const fillEquipoSelect = (selectElement, equipoList) => {
+        equipoList.forEach((equipo) => {
+            if (equipo && equipo.id && equipo.nombre) {
+                selectElement.add(new Option(equipo.nombre, String(equipo.id)));
+            }
+        });
+    }
+
+    /**
+     * Renderiza la lista de jugadores con Checkboxes seleccionables.
+     */
+    const renderJugadores = (listElement, jugadores, nombreEquipo, equipoKey, colorClass) => {
+        listElement.innerHTML = ''; // Limpiar la lista
+        
+        const container = listElement.closest('div');
+        const header = container.querySelector('p');
+        // Asegurar que el mensaje de encabezado se vea bien
+        header.innerHTML = `**Seleccione jugadores** para **${nombreEquipo}** (Mínimo 1):`;
+        header.className = `font-semibold text-gray-700 mb-2 ${equipoKey === 'local' ? 'text-blue-700' : 'text-red-700'}`;
+        
+        if (!jugadores || jugadores.length === 0) {
+            listElement.innerHTML = `<li class="text-xs text-gray-500">No se encontraron jugadores para ${nombreEquipo}.</li>`;
+            return;
+        }
+
+        jugadores.forEach(jugador => {
+            const li = document.createElement('li');
+            li.className = `flex items-center space-x-2 p-1 rounded-sm border-l-2 ${colorClass} cursor-pointer hover:bg-opacity-75 transition duration-150`; 
+
+            // Checkbox
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = `${equipoKey}JugadorId`; 
+            checkbox.value = jugador.id; 
+            checkbox.id = `jugador-${equipoKey}-${jugador.id}`;
+            checkbox.className = 'form-checkbox h-4 w-4 text-indigo-600 transition duration-150 ease-in-out';
+            
+            // Label
+            const label = document.createElement('label');
+            label.htmlFor = checkbox.id;
+            const nombre = jugador.nombre_apellido || jugador.nombre || 'Jugador sin nombre';
+            label.textContent = nombre;
+            label.className = 'text-gray-700 text-sm font-medium flex-grow cursor-pointer';
+
+            li.appendChild(checkbox);
+            li.appendChild(label);
+            
+            // Permite hacer clic en toda la fila para seleccionar
+            li.addEventListener('click', (e) => {
+                // Previene doble toggle si se hace clic directamente en el checkbox
+                if (e.target !== checkbox) {
+                    checkbox.checked = !checkbox.checked;
+                }
+                // Llamar a la validación después del cambio
+                checkPlayerSelection(); 
+            });
+            
+            listElement.appendChild(li);
+        });
+    }
+
+    /**
+     * Obtiene los jugadores de la API, filtrando por equipo y extrayendo el ID.
+     */
+    const fetchJugadores = async (equipoId) => {
+        if (!equipoId || !JUGADORES_API_URL) return [];
+        
+        try {
+            const response = await fetch(JUGADORES_API_URL);
+            if (!response.ok) throw new Error("Fallo al cargar jugadores.");
+            
+            const data = await response.json();
+            const rawJugadores = Array.isArray(data) ? data : data.data || [];
+            
+            // Filtramos en el cliente por el ID del equipo y retornamos el ID y el nombre
+            return rawJugadores
+                .filter(j => String(j.equipo_id) === String(equipoId))
+                .map(j => ({
+                    id: String(j.id), // <-- Es crucial obtener el ID como string
+                    nombre_apellido: j.nombre_apellido,
+                    nombre: j.nombre,
+                })); 
+
+        } catch (e) {
+            console.error(`Error al cargar jugadores para el equipo ${equipoId}:`, e);
+            return [];
+        }
+    }
+
+
+    /**
+     * Maneja el cambio en el select del torneo, limpiando y habilitando los selects de equipo.
+     */
+    const handleTorneoChange = () => {
+        const selectedTorneoId = torneoSelect.value;
+        const torneo = torneosData.find(t => String(t.id) === selectedTorneoId);
+        
+        // Limpiar y deshabilitar selects
+        localSelect.innerHTML = '<option value="">-- Seleccione un Torneo --</option>';
+        visitanteSelect.innerHTML = '<option value="">-- Seleccione un Torneo --</option>';
+        localSelect.disabled = true;
+        visitanteSelect.disabled = true;
+        submitButton.disabled = true;
+        jugadoresSection.classList.add('hidden'); // Ocultar sección de jugadores
+        showMessage('');
+
+        if (!selectedTorneoId || !torneo) {
+            return;
+        }
+
+        if (!torneo.equipos || torneo.equipos.length < 2) {
+            localSelect.innerHTML = '<option value="">-- No hay suficientes equipos (mín. 2) --</option>';
+            visitanteSelect.innerHTML = '<option value="">-- No hay suficientes equipos (mín. 2) --</option>';
+            showMessage('⚠️ El torneo seleccionado debe tener al menos dos equipos.', true);
+            return;
+        }
+
+        localSelect.innerHTML = '<option value="">-- Seleccione un equipo --</option>';
+        visitanteSelect.innerHTML = '<option value="">-- Seleccione un equipo --</option>';
+        
+        fillEquipoSelect(localSelect, torneo.equipos);
+        fillEquipoSelect(visitanteSelect, torneo.equipos);
+        
+        localSelect.disabled = false;
+        visitanteSelect.disabled = false;
+        
+        handleValidation();
+    };
+
+
+    /**
+     * Valida la selección de equipos, carga los jugadores y los renderiza.
+     */
+    const handleValidation = async () => {
+        const localId = localSelect.value;
+        const visitanteId = visitanteSelect.value;
+        const torneoId = torneoSelect.value;
+        
+        // Limpiar y ocultar la sección de jugadores por defecto
+        jugadoresSection.classList.add('hidden');
+        jugadoresLocalList.innerHTML = '';
+        jugadoresVisitanteList.innerHTML = '';
+        submitButton.disabled = true; // Deshabilitar por defecto al iniciar la validación
+        showMessage('');
+
+        if (!torneoId || !localId || !visitanteId) {
+            return; // Salir si falta alguna selección
+        }
+        
+        if (localId === visitanteId) {
+            showMessage('❌ El equipo local y el equipo visitante deben ser diferentes.', true);
+            return;
+        }
+
+        if (torneoId && localId && visitanteId && localId !== visitanteId) { 
+            const nombreLocal = getEquipoNameById(localId);
+            const nombreVisitante = getEquipoNameById(visitanteId);
+
+            showMessage(`Cargando jugadores para **${nombreLocal}** y **${nombreVisitante}**... ⏳`);
+            
+            // 1. OBTENER JUGADORES ASÍNCRONAMENTE
+            const [localJugadores, visitanteJugadores] = await Promise.all([
+                fetchJugadores(localId),
+                fetchJugadores(visitanteId)
+            ]);
+            
+            // **GUARDAR JUGADORES CARGADOS EN EL ESTADO GLOBAL**
+            jugadoresCargados.local = localJugadores;
+            jugadoresCargados.visitante = visitanteJugadores;
+
+            // 2. MOSTRAR JUGADORES CON OPCIÓN DE SELECCIÓN
+            renderJugadores(jugadoresLocalList, localJugadores, nombreLocal, 'local', 'border-blue-300');
+            renderJugadores(jugadoresVisitanteList, visitanteJugadores, nombreVisitante, 'visitante', 'border-red-300');
+            
+            // 3. MOSTRAR SECCIÓN DE JUGADORES
+            jugadoresSection.classList.remove('hidden');
+
+            // 4. Validar si hay jugadores suficientes para el juego (Mínimo 1 en cada lado)
+            const minJugadores = 1;
+            if (localJugadores.length < minJugadores || visitanteJugadores.length < minJugadores) {
+                submitButton.disabled = true;
+                showMessage(`⚠️ El equipo local (${localJugadores.length}) o visitante (${visitanteJugadores.length}) no tiene suficientes jugadores (mín. ${minJugadores}).`, true);
+                return; // Salir si no hay suficientes jugadores
+            }
+
+            // 5. Al cargar, deseleccionar todos los checkboxes por defecto.
+            // Para que el botón de enviar se habilite, el usuario debe marcar al menos uno.
+            document.querySelectorAll('input[name="localJugadorId"]').forEach(cb => cb.checked = false); 
+            document.querySelectorAll('input[name="visitanteJugadorId"]').forEach(cb => cb.checked = false); 
+            
+            // 6. REVISAR SELECCIÓN. Esto ahora habilitará el botón de envío
+            checkPlayerSelection();
+        }
+    }
+    
+    /**
+     * Valida dinámicamente si al menos un jugador fue seleccionado por equipo.
+     */
+    const checkPlayerSelection = () => {
+        // Solo revisamos si la sección de jugadores es visible
+        if (jugadoresSection.classList.contains('hidden')) {
+            submitButton.disabled = true;
+            return;
+        }
+
+        const localSeleccionados = document.querySelectorAll('input[name="localJugadorId"]:checked').length;
+        const visitanteSeleccionados = document.querySelectorAll('input[name="visitanteJugadorId"]:checked').length;
+
+        // Solo se requiere selección si se cargaron jugadores
+        const requiereLocal = jugadoresCargados.local.length > 0;
+        const requiereVisitante = jugadoresCargados.visitante.length > 0;
+        
+        let isLocalValid = !requiereLocal || localSeleccionados > 0;
+        let isVisitanteValid = !requiereVisitante || visitanteSeleccionados > 0;
+
+        if (isLocalValid && isVisitanteValid) {
+            submitButton.disabled = false;
+            showMessage('¡Selección completa! Marque los jugadores participantes. ✅');
+        } else {
+            submitButton.disabled = true;
+            let msg = 'Debe seleccionar **al menos un jugador** ';
+            if (!isLocalValid) msg += 'para el equipo local ';
+            if (!isVisitanteValid && !isLocalValid) msg += 'y ';
+            if (!isVisitanteValid) msg += 'para el equipo visitante ';
+            showMessage(msg, true);
+        }
+    }
+
+    // Agregamos listeners a los contenedores de listas para validar cada vez que un checkbox cambia
+    jugadoresLocalList.addEventListener('change', checkPlayerSelection);
+    jugadoresVisitanteList.addEventListener('change', checkPlayerSelection);
+
+
+    /**
+     * Busca el nombre de un equipo dado su ID.
+     */
+    const getEquipoNameById = (equipoId) => {
+        const selectedTorneoId = torneoSelect.value;
+        const torneo = torneosData.find(t => String(t.id) === selectedTorneoId);
+        if (!torneo || !torneo.equipos) return 'Equipo Desconocido';
+        const equipo = torneo.equipos.find(e => String(e.id) === equipoId);
+        return equipo ? equipo.nombre : 'Equipo Desconocido';
+    }
+
+    /**
+     * Busca el jugador del estado global jugadoresCargados por ID.
+     */
+    const getJugadorById = (id, equipoKey) => {
+        return jugadoresCargados[equipoKey].find(j => String(j.id) === String(id));
+    }
+
+
+    // ----------------------------------------------------
+    // ENVÍO DEL FORMULARIO - 🚀 LÓGICA DE GUARDADO EN LOCAL STORAGE
+    // ----------------------------------------------------
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        
+        // Deshabilitar botón para prevenir doble click
+        submitButton.disabled = true;
+
+        const equipoLocalId = localSelect.value;
+        const equipoVisitanteId = visitanteSelect.value;
+        
+        // 1. RECOLECCIÓN DE IDs SELECCIONADOS
+        const localIdsSeleccionados = Array.from(document.querySelectorAll('input[name="localJugadorId"]:checked'))
+            .map(cb => cb.value); 
+        const visitanteIdsSeleccionados = Array.from(document.querySelectorAll('input[name="visitanteJugadorId"]:checked'))
+            .map(cb => cb.value); 
+
+        // Validación Final de selección (se asume que checkPlayerSelection ya se ejecutó)
+        if (localIdsSeleccionados.length === 0 || visitanteIdsSeleccionados.length === 0) {
+            showMessage('Error de validación final. Debe seleccionar jugadores.', true);
+            submitButton.disabled = false;
+            return;
+        }
+        
+        // 2. OBTENER LOS NOMBRES COMPLETOS DE LOS JUGADORES SELECCIONADOS
+        const jugadoresLocalNombres = localIdsSeleccionados.map(id => {
+            const jugador = getJugadorById(id, 'local');
+            // Usamos el ID como fallback en caso de error
+            return jugador ? (jugador.nombre_apellido || jugador.nombre) : `Jugador ${id}`; 
+        });
+        
+        const jugadoresVisitanteNombres = visitanteIdsSeleccionados.map(id => {
+            const jugador = getJugadorById(id, 'visitante');
+            return jugador ? (jugador.nombre_apellido || jugador.nombre) : `Jugador ${id}`;
+        });
+
+        // 3. 💾 GUARDAR LOS DATOS DE JUEGO EN localStorage
+        try {
+            // Guardamos los nombres que se usarán en la página de anotación
+            localStorage.setItem('gamePlayersTeam1', JSON.stringify(jugadoresLocalNombres));
+            localStorage.setItem('gamePlayersTeam2', JSON.stringify(jugadoresVisitanteNombres));
+            
+            // Guardamos los nombres de los equipos
+            localStorage.setItem('equipoLocalNombre', getEquipoNameById(equipoLocalId));
+            localStorage.setItem('equipoVisitanteNombre', getEquipoNameById(equipoVisitanteId));
+
+            // Guardamos los IDs de equipo para futuras consultas al backend (útil)
+            localStorage.setItem('equipoLocalId', equipoLocalId);
+            localStorage.setItem('equipoVisitanteId', equipoVisitanteId);
+            
+            showMessage('Datos de juego guardados. Redirigiendo a la Anotación... 🥎', false);
+
+        } catch (error) {
+            console.error("Error al guardar en localStorage:", error);
+            showMessage('Error al guardar datos. Intente de nuevo.', true);
+            submitButton.disabled = false; 
+            return;
+        }
+
+        setTimeout(() => {
+            // **4. REDIRECCIÓN A LA PÁGINA DE ANOTACIÓN**
+            window.location.replace(ANOTACION_PAGE_PATH); 
+        }, 500);
+    });
+
+    // ----------------------------------------------------
+    // INICIALIZACIÓN
+    // ----------------------------------------------------
+    torneoSelect.addEventListener('change', handleTorneoChange);
+    localSelect.addEventListener('change', handleValidation);
+    visitanteSelect.addEventListener('change', handleValidation);
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        // Si no hay un error de fetching inicial, intentamos validar.
+        if (!document.querySelector('.border-red-500')) {
+            handleValidation(); 
+        }
+    });
+
+</script>

@@ -1,0 +1,20 @@
+### PASO 1: AGREGAR UNA JUGADA (Para obtener un ID de prueba)
+
+# Ejecuta esta solicitud para insertar una jugada y ver el ID en la respuesta.
+POST http://localhost:3000/api/plays
+Content-Type: application/json
+
+{
+  "playerName": "Jugador a Borrar",
+  "playType": "out",
+  "inning": 1,
+  "hitLocation": null,
+  "hitType": "fly"
+}
+
+### PASO 2: ELIMINAR JUGADA POR ID (DELETE /api/plays/:id)
+
+# ⚠️ Reemplaza 'XXX' con el ID que obtuviste en el PASO 1 (ej: 1, 5, 12, etc.)
+# Asume que tu ruta es DELETE /api/plays/:id
+
+DELETE http://localhost:3000/api/plays/2

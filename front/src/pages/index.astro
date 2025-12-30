@@ -1,0 +1,305 @@
+---
+// index.astro
+import Layout from "../layouts/Layout.astro"; 
+---
+
+<Layout title="ESDEPORTES.NET | El Nivel Profesional del Deporte Amateur">
+    
+        <header class="fixed top-0 left-0 w-full bg-gray-900 shadow-xl z-50 border-b-2 border-orange-500">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            
+            <a href="/" class="text-2xl font-black text-white hover:text-orange-500 transition duration-300 no-underline">
+            ESDEPORTES.
+                <span class="text-orange-500">NET</span>
+            </a>
+            
+            <nav class="flex space-x-6 items-center">
+                <a 
+                    class="text-gray-300 hover:text-orange-500 transition duration-300 text-base font-medium no-underline flex items-center space-x-1" 
+                    href="/"
+                >
+                    <span>🏠</span><span class="hover:underline">Home</span>
+                </a>
+                <a 
+                    class="text-gray-300 hover:text-orange-500 transition duration-300 text-base font-medium no-underline flex items-center space-x-1" 
+                    href="/login"
+                >
+                    <span>🔑</span><span class="hover:underline">Login</span>
+                </a>
+                <a 
+                    class="bg-orange-600 py-2 px-4 text-white font-semibold text-sm uppercase tracking-wider rounded-lg shadow-md hover:bg-orange-500 transition duration-300 no-underline flex items-center space-x-1" 
+                    href="/signup"
+                >
+                    <span>📝</span><span>Registro</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="fixed top-[68px] left-0 w-full bg-gray-800 border-t border-b border-gray-700 z-40 shadow-inner">
+        <div class="max-w-7xl mx-auto px-4 py-2 flex justify-between sm:justify-around">
+            
+            <a href="/softball" title="Softbol" class="text-gray-300 hover:text-orange-500 transition duration-300 text-xl flex flex-col items-center group no-underline px-1 sm:px-4">
+                <span class="text-2xl group-hover:scale-110 transition">🥎</span>
+                <span class="text-xs font-medium text-gray-300 mt-1 group-hover:text-orange-500">Softbol</span>
+            </a>
+
+            <a href="/baseball" title="Béisbol" class="text-gray-300 hover:text-orange-500 transition duration-300 text-xl flex flex-col items-center group no-underline px-1 sm:px-4">
+                <span class="text-2xl group-hover:scale-110 transition">⚾</span>
+                <span class="text-xs font-medium text-gray-300 mt-1 group-hover:text-orange-500">Béisbol</span>
+            </a>
+
+            <a href="/basketball" title="Básquetbol" class="text-gray-300 hover:text-orange-500 transition duration-300 text-xl flex flex-col items-center group no-underline px-1 sm:px-4">
+                <span class="text-2xl group-hover:scale-110 transition">🏀</span>
+                <span class="text-xs font-medium text-gray-300 mt-1 group-hover:text-orange-500">Básquet</span>
+            </a>
+
+            <a href="/futbol" title="Fútbol" class="text-gray-300 hover:text-orange-500 transition duration-300 text-xl flex flex-col items-center group no-underline px-1 sm:px-4">
+                <span class="text-2xl group-hover:scale-110 transition">⚽</span>
+                <span class="text-xs font-medium text-gray-300 mt-1 group-hover:text-orange-500">Fútbol</span>
+            </a>
+
+            <a href="/padel" title="Pádel" class="text-gray-300 hover:text-orange-500 transition duration-300 text-xl flex flex-col items-center group no-underline px-1 sm:px-4">
+                <span class="text-2xl group-hover:scale-110 transition">🎾</span>
+                <span class="text-xs font-medium text-gray-300 mt-1 group-hover:text-orange-500">Pádel</span>
+            </a>
+        </div>
+    </section>
+
+      	<main class="min-h-screen pt-40 pb-12 px-4 max-w-7xl mx-auto font-inter">
+  	<section class="grid lg:grid-cols-2 gap-12 items-center pt-8"> 
+      
+            <div class="flex flex-col gap-6 lg:gap-8 order-2 lg:order-1">
+                        <h1 class="text-6xl md:text-7xl lg:text-8xl font-black text-orange-600 leading-tight">
+          ESDEPORTES.
+<span class="text-gray-800 dark:text-gray-900">NET</span>
+        </h1>
+        <p class="text-gray-600 text-lg md:text-xl max-w-lg">
+          La plataforma donde el deporte **amateur y juvenil** alcanza el **nivel profesional**. Accede a estadísticas en tiempo real, récords y análisis detallados.
+        </p>
+        
+                <a 
+          class="w-full md:w-fit bg-orange-700 py-4 px-10 text-white font-semibold text-lg uppercase tracking-wider rounded-lg shadow-lg hover:bg-orange-600 transition duration-300 ease-in-out transform hover:scale-[1.02] no-underline text-center" 
+          href="/navigation"
+        >
+          ¡CONTÁCTANOS!
+        </a>
+      </div>
+
+            <div class="order-1 lg:order-2">
+        <div class="rounded-xl overflow-hidden shadow-2xl shadow-orange-300/50">
+          <video 
+            src="/src/assets/LOGOANIMADO.mp4" 
+            width="640" 
+            height="360" 
+            controls={false}
+            muted 
+            autoplay 
+            loop
+            class="w-full h-auto object-cover"
+          >
+            Tu navegador no soporta el tag de video.
+          </video>
+        </div>
+      </div>
+    </section>
+
+
+
+    
+    <section class="mt-20 lg:mt-32">
+        <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-8 text-center">Mejores Jugadores (Top 10)</h2>
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div id="hit-leaders-container" class="bg-gray-100 shadow-xl rounded-xl border-t-4 border-orange-500 p-4">
+                <h3 class="text-xl font-bold text-gray-900 mb-3 text-center">Más Hits (H)</h3>
+                <p class="text-center text-gray-500">Cargando...</p>
+            </div>
+            
+            <div id="vb-leaders-container" class="bg-gray-100 shadow-xl rounded-xl border-t-4 border-orange-500 p-4">
+                <h3 class="text-xl font-bold text-gray-900 mb-3 text-center">Más Veces al Bate (VB)</h3>
+                <p class="text-center text-gray-500">Cargando...</p>
+            </div>
+            
+            <div id="bb-leaders-container" class="bg-gray-100 shadow-xl rounded-xl border-t-4 border-orange-500 p-4">
+                <h3 class="text-xl font-bold text-gray-900 mb-3 text-center">Más Bases por Bola (BB)</h3>
+                <p class="text-center text-gray-500">Cargando...</p>
+            </div>
+            
+            <div id="linea-leaders-container" class="bg-gray-100 shadow-xl rounded-xl border-t-4 border-orange-500 p-4">
+                <h3 class="text-xl font-bold text-gray-900 mb-3 text-center">Más Líneas</h3>
+                <p class="text-center text-gray-500">Cargando...</p>
+            </div>
+        </div>
+    </section>
+
+
+
+    ## 📊 Estadísticas Detalladas de Jugadores
+    
+    <section class="mt-20 lg:mt-32">
+        <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-8 text-center">Tabla de Estadísticas Completas</h2>
+        <div id="stats-container" class="shadow-2xl rounded-xl overflow-x-auto border border-gray-300">
+            <p class="p-6 text-center text-gray-500">Cargando estadísticas...</p>
+        </div>
+    </section>
+
+        <script>
+            // 1. Obtener las referencias a los contenedores
+            const statsContainer = document.getElementById('stats-container');
+            const hitLeadersContainer = document.getElementById('hit-leaders-container');
+            const vbLeadersContainer = document.getElementById('vb-leaders-container');
+            const bbLeadersContainer = document.getElementById('bb-leaders-container');
+            const lineaLeadersContainer = document.getElementById('linea-leaders-container');
+
+            
+            // ----------------------------------------------------
+            // 2. FUNCIONES DE UTILIDAD PARA RENDERIZAR LOS TOP 10
+            // ----------------------------------------------------
+
+            /**
+             * Crea el HTML de la lista de los 10 mejores jugadores.
+             */
+            function createTopTenList(sortedPlayers, categoryValue, unit, title) {
+                let listHTML = `<h3 class="text-xl font-bold text-gray-900 mb-3 text-center">${title}</h3><ul class="space-y-1 mt-3">`; 
+                const displayLimit = 10; 
+
+                const topPlayers = sortedPlayers.slice(0, displayLimit);
+
+                topPlayers.forEach((player, index) => {
+                    const rank = index + 1;
+                    const value = player[categoryValue] || 0; 
+                    
+                    // CAMBIO DE DISEÑO: Clase de fondo y color para destacar el ranking
+                    const rankClass = rank <= 3 ? 'bg-orange-200 border-l-4 border-orange-700' : 'bg-gray-200 border-l-4 border-gray-400';
+                    const rankIcon = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : `${rank}.`));
+
+                    listHTML += `
+                        <li class="flex justify-between items-center p-2 rounded-md ${rankClass} shadow-sm">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-base font-bold text-gray-700 w-6">${rankIcon}</span>
+                                <span class="text-sm font-medium text-gray-900">${player.name}</span>
+                            </div>
+                            <span class="text-base font-extrabold text-orange-700">${value} ${unit}</span>
+                        </li>
+                    `;
+                });
+
+                listHTML += `</ul>`;
+                return listHTML;
+            }
+
+            /**
+             * Renderiza la lista de líderes para una categoría específica.
+             */
+            function renderTopLeaders(players, container, sortKey, unit, title) {
+                const sorted = [...players].sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0)); 
+                container.innerHTML = createTopTenList(sorted, sortKey, unit, title);
+            }
+
+            // ----------------------------------------------------
+            // 3. FUNCIONES DE OBTENCIÓN Y PROCESAMIENTO
+            // ----------------------------------------------------
+            
+            // Función fetchStats sin setInterval
+            async function fetchStats() {
+                // Muestra el mensaje de carga en todos los contenedores antes de la petición
+                statsContainer.innerHTML = '<p class="p-6 text-center text-gray-500">Cargando datos...</p>'; 
+                hitLeadersContainer.querySelector('p').textContent = 'Cargando...';
+                vbLeadersContainer.querySelector('p').textContent = 'Cargando...';
+                bbLeadersContainer.querySelector('p').textContent = 'Cargando...';
+                lineaLeadersContainer.querySelector('p').textContent = 'Cargando...';
+
+                try {
+                    const response = await fetch('http://localhost:3000/api/plays/stats');
+                    if (!response.ok) {
+                        throw new Error(`Error del servidor: ${response.statusText}`);
+                    }
+                    const stats = await response.json();
+                    
+                    processAndRenderStats(stats); 
+                } catch (error) {
+                    console.error("Error fetching stats:", error);
+                    // Manejo de errores para la tabla completa
+                    statsContainer.innerHTML = `<p class="p-6 text-center text-red-500">Error: ${error.message}. Verifica el backend.</p>`;
+                    // Manejo de errores para los Top 10
+                    [hitLeadersContainer, vbLeadersContainer, bbLeadersContainer, lineaLeadersContainer].forEach(container => {
+                        container.innerHTML = `<h3 class="text-xl font-bold text-gray-900 mb-3 text-center">${container.querySelector('h3').textContent}</h3><p class="text-center text-red-500 text-sm mt-3">Error de carga.</p>`;
+                    });
+                }
+            }
+
+            function processAndRenderStats(stats) {
+                const playersArray = Object.keys(stats).map(playerName => ({
+                    name: playerName,
+                    ...stats[playerName]
+                }));
+
+                if (playersArray.length === 0) {
+                    const noStats = '<p class="p-6 text-center text-gray-500">Aún no hay estadísticas registradas.</p>';
+                    statsContainer.innerHTML = noStats;
+                    // Limpiar también los contenedores de Top 10
+                    [hitLeadersContainer, vbLeadersContainer, bbLeadersContainer, lineaLeadersContainer].forEach(container => {
+                         container.innerHTML = `<h3 class="text-xl font-bold text-gray-900 mb-3 text-center">${container.querySelector('h3').textContent}</h3><p class="text-center text-gray-500 text-sm mt-3">Sin datos.</p>`;
+                    });
+                    return;
+                }
+
+                // Renderizar los Top 10
+                renderTopLeaders(playersArray, hitLeadersContainer, 'hit', 'H', 'Más Hits (H)');
+                renderTopLeaders(playersArray, vbLeadersContainer, 'total_plays', 'VB', 'Más Veces al Bate (VB)');
+                renderTopLeaders(playersArray, bbLeadersContainer, 'walk', 'BB', 'Más Bases por Bola (BB)');
+                renderTopLeaders(playersArray, lineaLeadersContainer, 'linea', 'Línea', 'Más Líneas');
+
+                // Renderizar la Tabla Completa
+                renderStatsTable(playersArray); 
+            }
+
+            /**
+             * Función para construir y mostrar la tabla completa de estadísticas.
+             */
+            function renderStatsTable(playersArray) {
+                statsContainer.innerHTML = '';
+                
+                const sortedPlayers = playersArray.reverse();
+                const table = document.createElement('table');
+                table.className = 'min-w-full divide-y divide-gray-300'; // Cambio a color más oscuro
+                table.innerHTML = `
+                    <thead class="bg-gray-800 text-white">                         <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-orange-400 uppercase tracking-wider">Jugador</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">VB</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">H</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">HR</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">K</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Bb</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Rolín</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Línea</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Fly</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        ${sortedPlayers.map(player => `
+                            <tr class="hover:bg-gray-100 transition duration-150">                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${player.name}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-center text-gray-600">${player.total_plays || 0}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-center text-gray-600">${player.hit || 0}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-center text-gray-600">${player.hr || 0}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-center text-gray-600">${player.strikeout || 0}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-center text-gray-600">${player.walk || 0}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-center text-gray-600">${player.rolin || 0}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-center text-gray-600">${player.linea || 0}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-center text-gray-600">${player.fly || 0}</td>
+                        </tr>
+                    `).join('')}
+                    </tbody>
+                `;
+                statsContainer.appendChild(table);
+            }
+
+            // 3. Inicialización (solo al cargar el contenido, sin setInterval)
+            document.addEventListener('DOMContentLoaded', () => {
+                // Llama a la función inmediatamente al cargar la página (carga única)
+                fetchStats(); 
+            });
+
+        </script>
+    </main>
+</Layout>

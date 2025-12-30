@@ -1,0 +1,34 @@
+<script>
+    // @ts-nocheck
+    import AuthModule from "./auth.module";
+    const loadingText = document.querySelector('#loading-text');
+    const authContent = document.querySelector('#auth-content');
+    const authDiv = document.querySelector('#auth-div');
+    
+    try {
+        const user = await AuthModule.getLoggedUser();
+        
+        // 🛑 LÓGICA MODIFICADA: Si el usuario está logueado, NO REDIRIGE.
+        // Simplemente continúa y muestra el contenido del Home.
+        if (user) {
+            // El usuario está logueado, y queremos que se quede en el Home (index.astro).
+            // Por lo tanto, no hacemos nada aquí, y el código pasará a mostrar el contenido.
+        }
+
+        authContent.classList.remove('hidden'); // Si está logueado O si no hay redirección, muestra el contenido
+    } catch (error) {
+        // Si no hay sesión (401/403), le pedimos que inicie sesión
+        if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+            location.replace('/login');
+        } else {
+             // Manejar otros errores si es necesario, pero si hay error 
+             // y no es de auth, probablemente se mostraría el Home por defecto
+             // si AuthProtected no está funcionando.
+             authContent.classList.remove('hidden');
+        }
+    } finally {
+        if (loadingText) {
+            loadingText.remove();
+        }
+    }
+</script>

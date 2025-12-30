@@ -1,0 +1,232 @@
+---
+
+// --- LECTURA DE CONFIGURACIÓN Y PARÁMETROS DE URL ---
+const configDataScript = document.getElementById('configDataScript');
+const config = JSON.parse(configDataScript?.textContent || '{}');
+
+// Obtenemos los IDs de los equipos y la URL de la API de la configuración inyectada por Astro
+const { localId, visitanteId, JUGADORES_URL, nombreLocal, nombreVisitante } = config;
+
+// Además, leemos los parámetros de la URL para obtener los IDs de los jugadores seleccionados
+const urlParams = new URLSearchParams(window.location.search);
+const localIdsString = urlParams.get('jugadoresLocalIds') || '';
+const visitanteIdsString = urlParams.get('jugadoresVisitanteIds') || '';
+
+// Convertimos las cadenas separadas por comas en arrays de IDs
+const jugadoresLocalSeleccionados = localIdsString.split(',').filter(id => id.trim() !== '');
+const jugadoresVisitanteSeleccionados = visitanteIdsString.split(',').filter(id => id.trim() !== '');
+
+
+// --- REFERENCIAS DOM ---
+const messageDisplay = document.getElementById('message');
+const jugadoresLocalList = document.getElementById('jugadoresLocalList');
+const jugadoresVisitanteList = document.getElementById('jugadoresVisitanteList');
+const anotacionPanel = document.getElementById('anotacionPanel');
+const jugadorSeleccionadoHeader = document.getElementById('jugadorSeleccionadoHeader');
+const anotacionControles = document.getElementById('anotacionControles');
+const scoreLocalDisplay = document.getElementById('scoreLocal');
+const scoreVisitanteDisplay = document.getElementById('scoreVisitante');
+
+// --- ESTADO GLOBAL ---
+let score = { local: 0, visitante: 0 }; 
+let jugadoresEnCancha = []; // Lista solo de los jugadores SELECCIONADOS
+let jugadorSeleccionado = null; 
+
+const showMessage = (msg, isError = false) => {
+    messageDisplay.textContent = msg;
+    messageDisplay.className = isError 
+        ? 'text-sm font-medium text-red-600' 
+        : 'text-sm font-medium text-green-600';
+};
+
+const updateScoreDisplay = () => {
+    scoreLocalDisplay.textContent = score.local;
+    scoreVisitanteDisplay.textContent = score.visitante;
+}
+
+
+// --- 1. LÓGICA DE DATOS MODIFICADA ---
+
+/**
+ * Obtiene todos los jugadores de la API y filtra por los IDs seleccionados.
+ * Esto asegura que solo trabajamos con el subconjunto elegido.
+ */
+const fetchJugadores = async (equipoId, idsSeleccionados) => {
+    if (!equipoId || !JUGADORES_URL || idsSeleccionados.length === 0) return [];
+    
+    try {
+        const response = await fetch(JUGADORES_URL);
+        if (!response.ok) throw new Error("Fallo al cargar jugadores.");
+        
+        const data = await response.json();
+        const rawJugadores = Array.isArray(data) ? data : data.data || [];
+        
+        // **FILTRADO CLAVE:** Solo incluimos jugadores cuyo ID esté en la lista de seleccionados
+        return rawJugadores
+            .filter(j => String(j.equipo_id) === String(equipoId))
+            .filter(j => idsSeleccionados.includes(String(j.id)))
+            .map(j => ({
+                id: String(j.id), 
+                nombre: j.nombre_apellido || j.nombre || 'Jugador sin nombre',
+                equipoId: String(j.equipo_id)
+            })); 
+
+    } catch (e) {
+        console.error(`Error al cargar jugadores para el equipo ${equipoId}:`, e);
+        showMessage(`Error al cargar jugadores: ${e.message}`, true);
+        return [];
+    }
+}
+
+// --- 2. RENDERIZADO DE JUGADORES Y SELECCIÓN ---
+
+/**
+ * Dibuja la lista de jugadores con el botón de selección.
+ */
+const renderJugadores = (listElement, jugadores, teamColorClass, nombreEquipo) => {
+    listElement.innerHTML = '';
+    
+    if (jugadoresLocalSeleccionados.length === 0 || jugadoresVisitanteSeleccionados.length === 0) {
+         listElement.innerHTML = `<li class="text-sm font-bold text-red-500">❌ Error: No se seleccionó ningún jugador para ${nombreEquipo} en la página anterior.</li>`;
+         return;
+    }
+
+    if (!jugadores || jugadores.length === 0) {
+        listElement.innerHTML = `<li class="text-sm text-gray-500">No se encontraron los jugadores seleccionados.</li>`;
+        return;
+    }
+
+    jugadores.forEach(jugador => {
+        const li = document.createElement('li');
+        li.className = 'flex justify-between items-center bg-white p-3 rounded-md shadow-sm border-l-4 border-transparent transition-all duration-200 ease-in-out';
+        li.setAttribute('data-jugador-id', jugador.id);
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = jugador.nombre;
+        nameSpan.className = 'font-medium text-gray-700';
+
+        const selectButton = document.createElement('button');
+        selectButton.textContent = 'Seleccionar';
+        selectButton.className = `select-jugador-btn px-3 py-1 text-xs font-semibold rounded-full transition duration-150 ease-in-out ${teamColorClass}`;
+        selectButton.setAttribute('data-jugador-id', jugador.id);
+        selectButton.setAttribute('data-equipo-id', jugador.equipoId);
+
+        li.appendChild(nameSpan);
+        li.appendChild(selectButton);
+        listElement.appendChild(li);
+    });
+}
+
+/**
+ * Maneja el clic en el botón "Seleccionar".
+ */
+const handleJugadorSelect = (event) => {
+    const button = event.target.closest('.select-jugador-btn');
+    if (!button) return;
+
+    const id = button.getAttribute('data-jugador-id');
+    // Busca el jugador completo en el estado global
+    jugadorSeleccionado = jugadoresEnCancha.find(j => j.id === id);
+
+    if (!jugadorSeleccionado) return;
+    
+    // 1. Actualizar el encabezado y el panel
+    jugadorSeleccionadoHeader.textContent = `Anotando para: ${jugadorSeleccionado.nombre}`;
+    anotacionPanel.classList.remove('hidden');
+
+    // 2. Resaltar la selección en la lista
+    document.querySelectorAll('li[data-jugador-id]').forEach(li => {
+        li.classList.remove('border-green-500', 'bg-yellow-50');
+        li.classList.add('border-transparent');
+    });
+    // Aplicar resaltado al seleccionado
+    const selectedLi = document.querySelector(`li[data-jugador-id="${id}"]`);
+    if (selectedLi) {
+        selectedLi.classList.add('border-green-500', 'bg-yellow-50');
+    }
+    
+    showMessage(`Jugador **${jugadorSeleccionado.nombre}** seleccionado para anotar.`, false);
+}
+
+// --- 3. LÓGICA DE ANOTACIÓN ---
+
+/**
+ * Dibuja los botones de anotación (+1, +2, +3).
+ */
+const renderAnotacionControles = () => {
+    anotacionControles.innerHTML = '';
+    
+    const puntos = [1, 2, 3]; 
+
+    puntos.forEach(p => {
+        const button = document.createElement('button');
+        button.textContent = `Anotar +${p}`;
+        button.className = 'p-4 rounded-lg font-bold text-white bg-green-600 hover:bg-green-700 transition duration-150 shadow-md';
+        button.setAttribute('data-puntos', String(p));
+        button.addEventListener('click', handleAnotacion);
+        anotacionControles.appendChild(button);
+    });
+}
+
+/**
+ * Maneja el evento de anotación (SIMULACIÓN).
+ */
+const handleAnotacion = (event) => {
+    const button = event.target.closest('button');
+    const puntos = parseInt(button.getAttribute('data-puntos'));
+
+    if (!jugadorSeleccionado || isNaN(puntos)) {
+        showMessage("Error: No hay jugador seleccionado o puntos inválidos.", true);
+        return;
+    }
+    
+    const equipoKey = String(jugadorSeleccionado.equipoId) === String(localId) ? 'local' : 'visitante';
+    const nombreEquipo = equipoKey === 'local' ? nombreLocal : nombreVisitante;
+
+    // 1. Actualizar el marcador localmente (SIMULACIÓN)
+    score[equipoKey] += puntos;
+    updateScoreDisplay(); 
+
+    // 2. Mostrar el mensaje
+    showMessage(`🎉 ¡${jugadorSeleccionado.nombre} anota **+${puntos} puntos** para ${nombreEquipo}! Puntuación actual: ${score.local} - ${score.visitante}`, false);
+    
+    // **NOTA:** Implementar aquí la llamada a tu API para guardar la anotación
+}
+
+// --- 4. INICIALIZACIÓN (MODIFICADA) ---
+const init = async () => {
+    
+    // Comprobación de selección de jugadores
+    if (jugadoresLocalSeleccionados.length === 0 || jugadoresVisitanteSeleccionados.length === 0) {
+        showMessage('⚠️ Error: No se seleccionaron jugadores para uno o ambos equipos. Regrese a la página de asignación.', true);
+        // Ocultar listas y panel si no hay jugadores
+        document.getElementById('jugadoresLocalContainer').innerHTML = '<p class="text-red-600 font-bold">Error de Carga: No hay jugadores seleccionados.</p>';
+        document.getElementById('jugadoresVisitanteContainer').innerHTML = '<p class="text-red-600 font-bold">Error de Carga: No hay jugadores seleccionados.</p>';
+        return;
+    }
+    
+    showMessage('Cargando listas de jugadores seleccionados... ⏳');
+    
+    // Cargar y filtrar SOLO los jugadores seleccionados
+    const [localJugadores, visitanteJugadores] = await Promise.all([
+        fetchJugadores(localId, jugadoresLocalSeleccionados),
+        fetchJugadores(visitanteId, jugadoresVisitanteSeleccionados)
+    ]);
+
+    // Almacenar solo los jugadores filtrados
+    jugadoresEnCancha = [...localJugadores, ...visitanteJugadores];
+
+    // Renderizar listas en el DOM
+    renderJugadores(jugadoresLocalList, localJugadores, 'bg-blue-600 text-white hover:bg-blue-700', nombreLocal);
+    renderJugadores(jugadoresVisitanteList, visitanteJugadores, 'bg-red-600 text-white hover:bg-red-700', nombreVisitante);
+
+    // Agregar listener de eventos para la selección de jugadores
+    document.addEventListener('click', handleJugadorSelect);
+
+    // Renderizar los botones de anotación
+    renderAnotacionControles(); 
+
+    showMessage(`Listos para la anotación entre **${nombreLocal}** y **${nombreVisitante}**. Seleccione un jugador. ✅`);
+}
+
+document.addEventListener('DOMContentLoaded', init);

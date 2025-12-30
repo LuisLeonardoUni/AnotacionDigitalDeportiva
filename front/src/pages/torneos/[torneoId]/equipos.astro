@@ -1,0 +1,210 @@
+---
+import Layout from '../../../layouts/Layout.astro'; 
+// Usamos prerender=false para que Astro renderice esta ruta en el servidor
+export const prerender = false;
+
+// Definimos la URL base
+const API_BASE_URL = 'http://localhost:3000/api'; 
+
+// Las rutas de navegación se ajustan para mantener la consistencia
+const NAV_LINKS = [
+    // Sección de Visualización / Listado
+    { title: 'Ver Torneos', href: '/torneos', current: true, section: 'view' },
+    
+    // Sección de Creación
+    { title: 'Crear Torneo', href: '/torneos/crear', current: false, section: 'create' },
+    { title: 'Crear Equipo', href: '/equipos/crear', current: false, section: 'create' }, 
+    { title: 'Crear Jugador', href: '/jugadores/crear', current: false, section: 'create' }, 
+];
+
+const params = Astro.params;
+const equipoId = params.equipoId;
+
+// 🎯 DEBUG SERVER: Imprime el equipoId en la consola del servidor de Astro
+console.log(`[Astro Server] Intentando cargar jugadores para Equipo ID: ${equipoId}`);
+
+if (!equipoId) {
+    // Si no hay ID de equipo en la URL, se redirige.
+    // Esto indica que el enlace desde la página anterior era incorrecto.
+    console.warn('[Astro Server] Redirigiendo a /torneos porque equipoId es nulo o indefinido.');
+    return Astro.redirect('/torneos');
+}
+---
+
+<Layout title="Jugadores del Equipo">
+
+  <!-- BARRA DE NAVEGACIÓN PRINCIPAL -->
+  <header class="bg-white shadow-md sticky top-0 z-10">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-16">
+        <div class="flex items-center">
+          <div class="flex-shrink-0 text-2xl font-extrabold text-indigo-700">
+            ESDEPORTES
+          </div>
+        </div>
+        <div class="flex items-center space-x-6">
+          
+          <!-- Botones de Visualización -->
+          {NAV_LINKS.filter(link => link.section === 'view').map((link) => (
+            <a
+              href={link.href}
+              class={`px-4 py-2 rounded-lg text-lg font-bold transition-colors duration-150 shadow-md ${
+                link.current 
+                  ? 'bg-red-600 text-white hover:bg-red-700' 
+                  : 'text-gray-700 bg-red-100 hover:bg-red-200'
+              }`}
+              aria-current={link.current ? 'page' : undefined}
+            >
+              {link.title}
+            </a>
+          ))}
+
+          <!-- Botones de Creación -->
+          <div class="flex space-x-2 border-l pl-6 border-gray-200">
+            <span class="text-sm font-semibold text-gray-500 self-center">Crear:</span>
+            {NAV_LINKS.filter(link => link.section === 'create').map((link) => (
+              <a
+                href={link.href}
+                class={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-150 ${
+                  link.current 
+                    ? 'bg-indigo-600 text-white shadow-lg' 
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+                aria-current={link.current ? 'page' : undefined}
+              >
+                {link.title}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <!-- FIN BARRA DE NAVEGACIÓN -->
+
+  <div class="min-h-screen bg-gray-50 p-8">
+    <div class="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow-2xl">
+      
+      <div class="flex items-center mb-6">
+        <!-- El botón de regreso ahora es dinámico, debería volver a la página de equipos del torneo -->
+        <a href="/torneos" class="text-indigo-500 hover:text-indigo-700 font-medium mr-4">&larr; Volver a Torneos</a>
+        <h1 class="text-3xl font-bold text-gray-800 border-l pl-4">
+            Jugadores del Equipo: <span id="equipoNombre" class="text-green-600">Cargando...</span>
+        </h1>
+      </div>
+      
+      <div id="loading" class="text-center text-indigo-500 font-semibold py-10">Cargando jugadores...</div>
+      <div id="jugadoresList" class="space-y-4">
+        {/* Aquí se inyectará el listado de jugadores vía JavaScript */}
+      </div>
+      <div id="error" class="hidden text-red-600 text-center font-medium mt-4"></div>
+    </div>
+  </div>
+</Layout>
+
+<script type="module"> 
+  // @ts-nocheck
+  
+    const API_BASE_URL = 'http://localhost:3000/api';
+    // Nota: La URL es compleja: /equipos/[ID_EQUIPO]/jugadores
+    const pathSegments = document.location.pathname.split('/');
+    // pathSegments[2] = [equipoId]
+    const equipoId = pathSegments[2]; 
+    
+    // 🎯 URL de la API anidada
+    const JUGADORES_URL = `${API_BASE_URL}/equipos/${equipoId}/jugadores`; 
+    // Para obtener el nombre del equipo
+    const EQUIPO_DETAIL_URL = `${API_BASE_URL}/equipos/${equipoId}`; 
+
+    const jugadoresList = document.getElementById('jugadoresList');
+    const loadingMessage = document.getElementById('loading');
+    const errorMessage = document.getElementById('error');
+    const equipoNombre = document.getElementById('equipoNombre');
+
+
+    // Función auxiliar para obtener el nombre del equipo
+    const loadEquipoNombre = async () => {
+        try {
+            const response = await fetch(EQUIPO_DETAIL_URL, { credentials: 'include' });
+            if (response.ok) {
+                const equipo = await response.json();
+                equipoNombre.textContent = equipo.nombre || 'Desconocido';
+            } else {
+                equipoNombre.textContent = 'No encontrado';
+            }
+        } catch (error) {
+            console.error('Error al cargar nombre del equipo:', error);
+            equipoNombre.textContent = 'Error de conexión';
+        }
+    }
+
+
+    // Función principal para obtener y mostrar el listado de jugadores
+    const loadJugadores = async () => {
+        
+        if (!equipoId) {
+             // 🎯 DEBUG CLIENTE: Si el ID falta en JS, es un error grave del router.
+            console.error('❌ Error de enrutamiento: equipoId es nulo o indefinido en el cliente.');
+            errorMessage.textContent = 'Error: ID del equipo no encontrado en la URL.';
+            errorMessage.style.display = 'block';
+            return;
+        }
+
+        loadingMessage.style.display = 'block';
+        errorMessage.style.display = 'none';
+        jugadoresList.innerHTML = '';
+        
+        await loadEquipoNombre();
+        
+        console.log(`[Fetch] Intentando GET: ${JUGADORES_URL}`);
+
+        try {
+            // 💡 IMPORTANTE: Tu backend debe tener esta ruta definida: GET /api/equipos/:equipoId/jugadores
+            const response = await fetch(JUGADORES_URL, {
+                method: 'GET',
+                credentials: 'include',
+            });
+
+            if (!response.ok) {
+                 const errorText = response.statusText || 'Error al obtener jugadores';
+                 throw new Error(`Error ${response.status}: ${errorText}`);
+            }
+
+            const jugadores = await response.json();
+            
+            console.log(`✅ Jugadores recibidos del API:`, jugadores);
+            
+            loadingMessage.style.display = 'none';
+
+            if (jugadores.length === 0) {
+                jugadoresList.innerHTML = '<p class="text-center text-gray-500 py-10">Este equipo no tiene jugadores registrados.</p>';
+                return;
+            }
+
+            // Muestra los jugadores
+            jugadores.forEach(jugador => {
+                const jugadorCard = document.createElement('div');
+                jugadorCard.className = 'flex justify-between items-center p-4 bg-white border border-gray-200 rounded-lg shadow-sm';
+                
+                jugadorCard.innerHTML = `
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-800">${jugador.nombre} ${jugador.apellido}</h2>
+                        <p class="text-sm text-gray-500 mt-1">Posición: ${jugador.posicion || 'N/A'}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-md font-bold text-indigo-500">ID: ${jugador.id}</p>
+                    </div>
+                `;
+                jugadoresList.appendChild(jugadorCard);
+            });
+
+        } catch (error) {
+            console.error('Error al cargar jugadores:', error);
+            loadingMessage.style.display = 'none';
+            errorMessage.textContent = `❌ Error de conexión: ${error.message}. Asegúrate de que el backend soporte la ruta /equipos/:equipoId/jugadores.`;
+            errorMessage.style.display = 'block';
+        }
+    };
+
+    window.onload = loadJugadores;
+</script>
